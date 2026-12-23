@@ -1,0 +1,12 @@
+{
+  "name": "sleigh",
+  "description": "Sleigh the Demons (beta): a Christmas snowball fight on the printer's screen, with your phone as the gamepad. Runs only while you play, never during a print. A small root helper lends the screen to the game and gives it back",
+  "version": "0.1.0",
+  "author": "djvalic",
+  "url": "https://github.com/kilnos-labs/kiln-sleigh",
+  "requires_os": "1.22",
+  "requires": [],
+  "conflicts": [],
+  "devices": ["flashforge,ad5x"],
+  "hosts": ["klippy", "kiln-host"]
+}

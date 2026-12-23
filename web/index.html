@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1626">
+<title>Sleigh the Demons</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="start">
+<main id="game">
+  <div id="stage">
+    <canvas id="view" width="320" height="200" tabindex="0" aria-label="Game picture"></canvas>
+  </div>
+  <div id="remote" aria-hidden="true"><h1>Sleigh the Demons</h1><p id="hint">Look at the printer screen</p></div>
+  <canvas id="head" width="220" height="250" aria-label="Toolhead seen from above" hidden></canvas>
+  <div id="note" role="status"></div>
+</main>
+
+<div id="pad" hidden>
+  <div id="move" aria-label="Move"><div id="ring"><i></i></div></div>
+  <div id="slide"></div>
+  <button class="pb" id="t-fire" type="button">Throw</button>
+  <button class="pb" id="t-use" type="button">Open</button>
+  <button class="pb" id="t-weapon" type="button">Next toy</button>
+  <button class="pb" id="t-run" type="button" aria-pressed="false">Run</button>
+</div>
+<div id="nav" hidden>
+  <button class="nb" id="n-up" type="button">&#9650;</button>
+  <button class="nb" id="n-left" type="button">&#9664;</button>
+  <button class="nb" id="n-ok" type="button">OK</button>
+  <button class="nb" id="n-right" type="button">&#9654;</button>
+  <button class="nb" id="n-down" type="button">&#9660;</button>
+  <button class="nb wide" id="n-back" type="button">Back</button>
+</div>
+
+<div id="bar">
+  <button id="bmenu" type="button">Menu</button>
+  <button id="bset" type="button">Settings</button>
+  <button id="btake" type="button" hidden>Take over</button>
+  <span id="who"></span>
+</div>
+<p id="keys"><b>Arrows</b> or <b>W A S D</b> move &nbsp; <b>Ctrl</b>, <b>X</b> or mouse button throw &nbsp; <b>Space</b> or <b>E</b> open doors &nbsp;
+  <b>Shift</b> run &nbsp; <b>1-7</b> toy &nbsp; <b>Tab</b> map &nbsp; <b>Esc</b> menu &nbsp; click the picture to turn with the mouse</p>
+
+<section id="set" hidden aria-label="Settings">
+  <div id="sethead" class="row"><h2>Settings</h2><button id="bclose" type="button">Close</button></div>
+  <div class="row" id="r-screen"><span>Printer screen</span><button data-set="screen" type="button"></button></div>
+  <div class="row"><span>Picture on this device</span><button data-set="pic" type="button"></button></div>
+  <div class="row"><span>Sound</span><button data-set="sound" type="button"></button></div>
+  <div class="row"><span>Vibration</span><button data-set="buzz" type="button"></button></div>
+  <div class="row"><span>Touch buttons</span><button data-set="touch" type="button"></button></div>
+  <div class="row"><span>Stick left and right</span><button data-set="step" type="button"></button></div>
+  <div class="moves" hidden></div>
+  <div class="row"><span>Show the toolhead</span><button data-set="view" type="button"></button></div>
+  <div class="row"><span>Full screen</span><button data-set="full" type="button"></button></div>
+  <p id="setnote"></p>
+  <div class="row"><a href="about" target="_blank" rel="noopener">About and licences</a><button id="bexit" type="button" hidden>End the game</button></div>
+</section>
+
+<section id="welcome" aria-label="Start">
+  <h1>Sleigh the Demons</h1>
+  <p>The demons stole Christmas. Throw snow at them.</p>
+  <button id="w-ctl" type="button" class="big"><b>Play on the printer screen</b><small>this device is the controller</small></button>
+  <button id="w-pic" type="button" class="big"><b>Play here</b><small>picture on this device</small></button>
+  <div class="moves" hidden></div>
+  <p id="wnote"></p>
+</section>
+<section id="ask" hidden role="alertdialog" aria-label="Safety question">
+  <h2>The toolhead will really move</h2>
+  <p>Fast and without warning, while you play. Please look at the printer:</p>
+  <ul><li>The print is off the plate.</li><li>The door is closed.</li><li>Nobody has their hands inside.</li></ul>
+  <p>The printer homes first, that takes a moment. You can play meanwhile.</p>
+  <div class="row"><button id="ask-no" type="button">Cancel</button><button id="ask-yes" type="button">Confirm: move</button></div>
+</section>
+<video id="awake" playsinline loop hidden></video>
+<script src="audio.js"></script>
+<script src="toolhead.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

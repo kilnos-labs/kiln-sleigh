@@ -1,0 +1,177 @@
+diff --git a/d_englsh.h b/d_englsh.h
+index 62c84de..9beddbe 100644
+--- a/d_englsh.h
++++ b/d_englsh.h
+@@ -98,22 +98,22 @@
+ #define GOTVISOR	"Light Amplification Visor"
+ #define GOTMSPHERE	"MegaSphere!"
+ 
+-#define GOTCLIP	"A few snowballs."
+-#define GOTCLIPBOX	"A box of snowballs."
+-#define GOTROCKET	"A bauble. Careful."
+-#define GOTROCKBOX	"A box of baubles."
+-#define GOTCELL	"Snowflakes."
+-#define GOTCELLBOX	"A big box of snowflakes."
+-#define GOTSHELLS	"4 peppermint shells."
+-#define GOTSHELLBOX	"A present full of peppermint shells."
++#define GOTCLIP	"A few snowballs and bulbs."
++#define GOTCLIPBOX	"A box of bulbs."
++#define GOTROCKET	"A small present."
++#define GOTROCKBOX	"A pile of presents to give away."
++#define GOTCELL	"A snowflake."
++#define GOTCELLBOX	"A jar of snowflakes."
++#define GOTSHELLS	"4 peppermints."
++#define GOTSHELLBOX	"A big jar of peppermints!"
+ #define GOTBACKPACK	"Santa's sack! Room for more."
+ 
+ #define GOTBFG9000	"The Big Festive Gun!"
+-#define GOTCHAINGUN	"Snowball minigun! Brrrr!"
+-#define GOTCHAINSAW	"A tree saw! Oh, Christmas tree..."
+-#define GOTLAUNCHER	"Bauble launcher! Deck the halls!"
+-#define GOTPLASMA	"Snowflake blaster! No two shots alike."
+-#define GOTSHOTGUN	"The candy cane shotgun! Sweet."
++#define GOTCHAINGUN	"The tree lights! Set to DISCO."
++#define GOTCHAINSAW	"A spinning cookie cutter! Who wants to be a star?"
++#define GOTLAUNCHER	"A box of presents. Special delivery!"
++#define GOTPLASMA	"A leaf blower full of snowflakes!"
++#define GOTSHOTGUN	"The big magic candy cane! Sweet."
+ #define GOTSHOTGUN2	"You got the super shotgun!"
+ 
+ //
+@@ -338,8 +338,8 @@
+ #define STSTR_DQDON		"Degreelessness Mode On"
+ #define STSTR_DQDOFF	"Degreelessness Mode Off"
+ 
+-#define STSTR_KFAADDED	"Very Happy Ammo Added"
+-#define STSTR_FAADDED	"Ammo (no keys) Added"
++#define STSTR_KFAADDED	"All the toys and keys!"
++#define STSTR_FAADDED	"All the toys!"
+ 
+ #define STSTR_NCON		"No Clipping Mode ON"
+ #define STSTR_NCOFF		"No Clipping Mode OFF"
+diff --git a/info.c b/info.c
+index 94fe4c5..c52577d 100644
+--- a/info.c
++++ b/info.c
+@@ -343,7 +343,7 @@ state_t	states[NUMSTATES] = {
+     {SPR_SPOS,3,3,{A_Chase},S_SPOS_RUN8,0,0},	// S_SPOS_RUN7
+     {SPR_SPOS,3,3,{A_Chase},S_SPOS_RUN1,0,0},	// S_SPOS_RUN8
+     {SPR_SPOS,4,10,{A_FaceTarget},S_SPOS_ATK2,0,0},	// S_SPOS_ATK1
+-    {SPR_SPOS,32773,10,{A_SPosAttack},S_SPOS_ATK3,0,0},	// S_SPOS_ATK2
++    {SPR_SPOS,5,10,{A_SPosAttack},S_SPOS_ATK3,0,0},	// S_SPOS_ATK2
+     {SPR_SPOS,4,10,{NULL},S_SPOS_RUN1,0,0},	// S_SPOS_ATK3
+     {SPR_SPOS,6,3,{NULL},S_SPOS_PAIN2,0,0},	// S_SPOS_PAIN
+     {SPR_SPOS,6,3,{A_Pain},S_SPOS_RUN1,0,0},	// S_SPOS_PAIN2
+@@ -482,11 +482,11 @@ state_t	states[NUMSTATES] = {
+     {SPR_SKEL,13,5,{NULL},S_SKEL_RAISE5,0,0},	// S_SKEL_RAISE4
+     {SPR_SKEL,12,5,{NULL},S_SKEL_RAISE6,0,0},	// S_SKEL_RAISE5
+     {SPR_SKEL,11,5,{NULL},S_SKEL_RUN1,0,0},	// S_SKEL_RAISE6
+-    {SPR_MANF,32768,4,{NULL},S_FATSHOT2,0,0},	// S_FATSHOT1
+-    {SPR_MANF,32769,4,{NULL},S_FATSHOT1,0,0},	// S_FATSHOT2
+-    {SPR_MISL,32769,8,{NULL},S_FATSHOTX2,0,0},	// S_FATSHOTX1
+-    {SPR_MISL,32770,6,{NULL},S_FATSHOTX3,0,0},	// S_FATSHOTX2
+-    {SPR_MISL,32771,4,{NULL},S_NULL,0,0},	// S_FATSHOTX3
++    {SPR_MANF,0,4,{NULL},S_FATSHOT2,0,0},	// S_FATSHOT1
++    {SPR_MANF,1,4,{NULL},S_FATSHOT1,0,0},	// S_FATSHOT2
++    {SPR_BAL1,2,5,{NULL},S_FATSHOTX2,0,0},	// S_FATSHOTX1
++    {SPR_BAL1,3,5,{NULL},S_FATSHOTX3,0,0},	// S_FATSHOTX2
++    {SPR_BAL1,4,4,{NULL},S_NULL,0,0},	// S_FATSHOTX3
+     {SPR_FATT,0,15,{A_Look},S_FATT_STND2,0,0},	// S_FATT_STND
+     {SPR_FATT,1,15,{A_Look},S_FATT_STND,0,0},	// S_FATT_STND2
+     {SPR_FATT,0,4,{A_Chase},S_FATT_RUN2,0,0},	// S_FATT_RUN1
+@@ -1337,7 +1337,7 @@ mobjinfo_t mobjinfo[NUMMOBJTYPES] = {
+ 	S_FATSHOT1,		// spawnstate
+ 	1000,		// spawnhealth
+ 	S_NULL,		// seestate
+-	sfx_firsht,		// seesound
++	sfx_None,		// seesound
+ 	8,		// reactiontime
+ 	sfx_None,		// attacksound
+ 	S_NULL,		// painstate
+@@ -1348,11 +1348,11 @@ mobjinfo_t mobjinfo[NUMMOBJTYPES] = {
+ 	S_FATSHOTX1,		// deathstate
+ 	S_NULL,		// xdeathstate
+ 	sfx_firxpl,		// deathsound
+-	20*FRACUNIT,		// speed
++	17*FRACUNIT,		// speed
+ 	6*FRACUNIT,		// radius
+ 	8*FRACUNIT,		// height
+ 	100,		// mass
+-	8,		// damage
++	2,		// damage
+ 	sfx_None,		// activesound
+ 	MF_NOBLOCKMAP|MF_MISSILE|MF_DROPOFF|MF_NOGRAVITY,		// flags
+ 	S_NULL		// raisestate
+diff --git a/p_enemy.c b/p_enemy.c
+index f2b44d1..91555f9 100644
+--- a/p_enemy.c
++++ b/p_enemy.c
+@@ -784,47 +784,40 @@ void A_FaceTarget (mobj_t* actor)
+ //
+ // A_PosAttack
+ //
++// Nobody has a gun here. The first one throws a snowball that can be seen and
++// dodged, the other one flings three lumps with a snow shovel.
++static void ThrowSnow (mobj_t* actor, int spread, int sound)
++{
++    mobj_t *mo = P_SpawnMissile (actor, actor->target, MT_FATSHOT);
++    angle_t an;
++
++    mo->angle += spread;
++    an = mo->angle >> ANGLETOFINESHIFT;
++    mo->momx = FixedMul (mo->info->speed, finecosine[an]);
++    mo->momy = FixedMul (mo->info->speed, finesine[an]);
++    if (sound)
++	S_StartSound (actor, sound);
++}
++
+ void A_PosAttack (mobj_t* actor)
+ {
+-    int		angle;
+-    int		damage;
+-    int		slope;
+-	
+     if (!actor->target)
+ 	return;
+-		
+-    A_FaceTarget (actor);
+-    angle = actor->angle;
+-    slope = P_AimLineAttack (actor, angle, MISSILERANGE);
+ 
+-    S_StartSound (actor, sfx_pistol);
+-    angle += (P_Random()-P_Random())<<20;
+-    damage = ((P_Random()%5)+1)*3;
+-    P_LineAttack (actor, angle, MISSILERANGE, slope, damage);
++    A_FaceTarget (actor);
++    ThrowSnow (actor, (P_Random()-P_Random())<<19, sfx_pistol);
+ }
+ 
+ void A_SPosAttack (mobj_t* actor)
+ {
+-    int		i;
+-    int		angle;
+-    int		bangle;
+-    int		damage;
+-    int		slope;
+-	
++    int i;
++
+     if (!actor->target)
+ 	return;
+ 
+-    S_StartSound (actor, sfx_shotgn);
+     A_FaceTarget (actor);
+-    bangle = actor->angle;
+-    slope = P_AimLineAttack (actor, bangle, MISSILERANGE);
+-
+-    for (i=0 ; i<3 ; i++)
+-    {
+-	angle = bangle + ((P_Random()-P_Random())<<20);
+-	damage = ((P_Random()%5)+1)*3;
+-	P_LineAttack (actor, angle, MISSILERANGE, slope, damage);
+-    }
++    for (i=-1 ; i<=1 ; i++)
++	ThrowSnow (actor, i*(ANG45/9) + ((P_Random()-P_Random())<<19), i ? 0 : sfx_pistol);
+ }
+ 
+ void A_CPosAttack (mobj_t* actor)

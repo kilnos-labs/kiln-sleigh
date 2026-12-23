@@ -1,0 +1,6 @@
+.venv/
+build/
+run/
+data/*.wad
+__pycache__/
+listen/

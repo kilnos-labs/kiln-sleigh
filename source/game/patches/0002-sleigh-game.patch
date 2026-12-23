@@ -1,0 +1,564 @@
+diff --git a/d_englsh.h b/d_englsh.h
+index cfb0572..62c84de 100644
+--- a/d_englsh.h
++++ b/d_englsh.h
+@@ -48,8 +48,8 @@
+ "while in a network game.\n\n"PRESSKEY
+ 
+ #define NIGHTMARE	\
+-"are you sure? this skill level\n"\
+-"isn't even remotely fair.\n\n"PRESSYN
++"krampus has no mercy.\n"\
++"are you sure?\n\n"PRESSYN
+ 
+ #define SWSTRING	\
+ "this is the shareware version of doom.\n\n"\
+@@ -60,7 +60,7 @@
+ #define NETEND	"you can't end a netgame!\n\n"PRESSKEY
+ #define ENDGAME	"are you sure you want to end the game?\n\n"PRESSYN
+ 
+-#define DOSY		"(press y to quit to dos.)"
++#define DOSY		"(press y to go to the title.)"
+ 
+ #define DETAILHI	"High detail"
+ #define DETAILLO	"Low detail"
+@@ -74,46 +74,46 @@
+ //
+ //	P_inter.C
+ //
+-#define GOTARMOR	"Picked up the armor."
+-#define GOTMEGA	"Picked up the MegaArmor!"
+-#define GOTHTHBONUS	"Picked up a health bonus."
+-#define GOTARMBONUS	"Picked up an armor bonus."
+-#define GOTSTIM	"Picked up a stimpack."
+-#define GOTMEDINEED	"Picked up a medikit that you REALLY need!"
+-#define GOTMEDIKIT	"Picked up a medikit."
+-#define GOTSUPER	"Supercharge!"
+-
+-#define GOTBLUECARD	"Picked up a blue keycard."
+-#define GOTYELWCARD	"Picked up a yellow keycard."
+-#define GOTREDCARD	"Picked up a red keycard."
++#define GOTARMOR	"An ugly jumper! It is warm."
++#define GOTMEGA	"A REALLY ugly jumper!"
++#define GOTHTHBONUS	"A sip of cocoa."
++#define GOTARMBONUS	"Jingle bell."
++#define GOTSTIM	"Hot cocoa with cream!"
++#define GOTMEDINEED	"A gingerbread man. You were frozen stiff!"
++#define GOTMEDIKIT	"A gingerbread man. Sorry, little guy."
++#define GOTSUPER	"You are a star!"
++
++#define GOTBLUECARD	"Blue key."
++#define GOTYELWCARD	"Yellow key."
++#define GOTREDCARD	"Red key."
+ #define GOTBLUESKUL	"Picked up a blue skull key."
+ #define GOTYELWSKUL	"Picked up a yellow skull key."
+ #define GOTREDSKULL	"Picked up a red skull key."
+ 
+-#define GOTINVUL	"Invulnerability!"
+-#define GOTBERSERK	"Berserk!"
++#define GOTINVUL	"Fruitcake proof!"
++#define GOTBERSERK	"Fruitcake! You feel heavy and strong!"
+ #define GOTINVIS	"Partial Invisibility"
+ #define GOTSUIT	"Radiation Shielding Suit"
+ #define GOTMAP	"Computer Area Map"
+ #define GOTVISOR	"Light Amplification Visor"
+ #define GOTMSPHERE	"MegaSphere!"
+ 
+-#define GOTCLIP	"Picked up a clip."
+-#define GOTCLIPBOX	"Picked up a box of bullets."
+-#define GOTROCKET	"Picked up a rocket."
+-#define GOTROCKBOX	"Picked up a box of rockets."
+-#define GOTCELL	"Picked up an energy cell."
+-#define GOTCELLBOX	"Picked up an energy cell pack."
+-#define GOTSHELLS	"Picked up 4 shotgun shells."
+-#define GOTSHELLBOX	"Picked up a box of shotgun shells."
+-#define GOTBACKPACK	"Picked up a backpack full of ammo!"
+-
+-#define GOTBFG9000	"You got the BFG9000!  Oh, yes."
+-#define GOTCHAINGUN	"You got the chaingun!"
+-#define GOTCHAINSAW	"A chainsaw!  Find some meat!"
+-#define GOTLAUNCHER	"You got the rocket launcher!"
+-#define GOTPLASMA	"You got the plasma gun!"
+-#define GOTSHOTGUN	"You got the shotgun!"
++#define GOTCLIP	"A few snowballs."
++#define GOTCLIPBOX	"A box of snowballs."
++#define GOTROCKET	"A bauble. Careful."
++#define GOTROCKBOX	"A box of baubles."
++#define GOTCELL	"Snowflakes."
++#define GOTCELLBOX	"A big box of snowflakes."
++#define GOTSHELLS	"4 peppermint shells."
++#define GOTSHELLBOX	"A present full of peppermint shells."
++#define GOTBACKPACK	"Santa's sack! Room for more."
++
++#define GOTBFG9000	"The Big Festive Gun!"
++#define GOTCHAINGUN	"Snowball minigun! Brrrr!"
++#define GOTCHAINSAW	"A tree saw! Oh, Christmas tree..."
++#define GOTLAUNCHER	"Bauble launcher! Deck the halls!"
++#define GOTPLASMA	"Snowflake blaster! No two shots alike."
++#define GOTSHOTGUN	"The candy cane shotgun! Sweet."
+ #define GOTSHOTGUN2	"You got the super shotgun!"
+ 
+ //
+@@ -129,21 +129,21 @@
+ //
+ //	G_game.C
+ //
+-#define GGSAVED	"game saved."
++#define GGSAVED	"Saved."
+ 
+ //
+ //	HU_stuff.C
+ //
+ #define HUSTR_MSGU	"[Message unsent]"
+ 
+-#define HUSTR_E1M1	"E1M1: Hangar"
+-#define HUSTR_E1M2	"E1M2: Nuclear Plant"
++#define HUSTR_E1M1	"1: Jingle Hells"
++#define HUSTR_E1M2	"2: Gift Wrap Hell"
+ #define HUSTR_E1M3	"E1M3: Toxin Refinery"
+ #define HUSTR_E1M4	"E1M4: Command Control"
+ #define HUSTR_E1M5	"E1M5: Phobos Lab"
+ #define HUSTR_E1M6	"E1M6: Central Processing"
+ #define HUSTR_E1M7	"E1M7: Computer Station"
+-#define HUSTR_E1M8	"E1M8: Phobos Anomaly"
++#define HUSTR_E1M8	"3: Four Roasting Demons"
+ #define HUSTR_E1M9	"E1M9: Military Base"
+ 
+ #define HUSTR_E2M1	"E2M1: Deimos Anomaly"
+@@ -354,21 +354,20 @@
+ //	F_Finale.C
+ //
+ #define E1TEXT \
+-"Once you beat the big badasses and\n"\
+-"clean out the moon base you're supposed\n"\
+-"to win, aren't you? Aren't you? Where's\n"\
+-"your fat reward and ticket home? What\n"\
+-"the hell is this? It's not supposed to\n"\
+-"end this way!\n"\
++"The last demon melts. Silence.\n" \
+ "\n" \
+-"It stinks like rotten meat, but looks\n"\
+-"like the lost Deimos base.  Looks like\n"\
+-"you're stuck on The Shores of Hell.\n"\
+-"The only way out is through.\n"\
+-"\n"\
+-"To continue the DOOM experience, play\n"\
+-"The Shores of Hell and its amazing\n"\
+-"sequel, Inferno!\n"
++"You brush the snow off your sleeves and\n" \
++"open the big sack in the corner.\n" \
++"All the presents are still there, and\n" \
++"only one of them is on fire.\n" \
++"\n" \
++"The reindeer are free, the sleigh starts\n" \
++"at the second try, and somewhere far\n" \
++"away a bell begins to ring.\n" \
++"\n" \
++"Christmas is saved. The hats stay on.\n" \
++"\n" \
++"Merry Christmas!\n"
+ 
+ 
+ #define E2TEXT \
+diff --git a/d_main.c b/d_main.c
+index 9012e5f..6357baf 100644
+--- a/d_main.c
++++ b/d_main.c
+@@ -73,6 +73,9 @@
+ #include "statdump.h"
+ 
+ #include "d_main.h"
++#include "r_sky.h"
++#include "r_state.h"
++#include "sl.h"
+ 
+ //
+ // D-DoomLoop()
+@@ -241,7 +244,15 @@ void D_Display (void)
+     
+     // draw the view directly
+     if (gamestate == GS_LEVEL && !automapactive && gametic)
++    {
++	extern int viewwindowx, viewwindowy, scaledviewwidth, viewheight;
++	extern void sl_snow_turn (unsigned int angle);
+     	R_RenderPlayerView (&players[displayplayer]);
++	// It snows when the player stands under the open sky.
++	sl_snow_turn (players[displayplayer].mo->angle);
++	if (players[displayplayer].mo->subsector->sector->ceilingpic == skyflatnum)
++	    sl_snow_draw (I_VideoBuffer, viewwindowx, viewwindowy, scaledviewwidth, viewheight);
++    }
+ 
+     if (gamestate == GS_LEVEL && gametic)
+     	HU_Drawer ();
+@@ -485,7 +496,9 @@ void D_PageTicker (void)
+ //
+ void D_PageDrawer (void)
+ {
+-    V_DrawPatch (0, 0, W_CacheLumpName(pagename, PU_CACHE));
++    // no big logo behind the menu
++    V_DrawPatch (0, 0, W_CacheLumpName(menuactive ? "TITLEBG" : pagename, PU_CACHE));
++    sl_snow_draw (I_VideoBuffer, 0, 0, SCREENWIDTH, SCREENHEIGHT);
+ }
+ 
+ 
+@@ -520,10 +533,8 @@ void D_DoAdvanceDemo (void)
+     // However! There is an alternate version of Final Doom that
+     // includes a fixed executable.
+ 
+-    if (gameversion == exe_ultimate || gameversion == exe_final)
+-      demosequence = (demosequence+1)%7;
+-    else
+-      demosequence = (demosequence+1)%6;
++    // Title and credits only, there are no recorded demos.
++    demosequence = demosequence == 0 ? 2 : 0;
+     
+     switch (demosequence)
+     {
+@@ -531,7 +542,7 @@ void D_DoAdvanceDemo (void)
+ 	if ( gamemode == commercial )
+ 	    pagetic = TICRATE * 11;
+ 	else
+-	    pagetic = 170;
++	    pagetic = TICRATE * 25;
+ 	gamestate = GS_DEMOSCREEN;
+ 	pagename = DEH_String("TITLEPIC");
+ 	if ( gamemode == commercial )
+@@ -543,7 +554,7 @@ void D_DoAdvanceDemo (void)
+ 	G_DeferedPlayDemo(DEH_String("demo1"));
+ 	break;
+       case 2:
+-	pagetic = 200;
++	pagetic = TICRATE * 9;
+ 	gamestate = GS_DEMOSCREEN;
+ 	pagename = DEH_String("CREDIT");
+ 	break;
+@@ -759,7 +770,12 @@ void D_IdentifyVersion(void)
+     {
+         // Doom 1.  But which version?
+ 
+-        if (W_CheckNumForName("E4M1") > 0)
++        if (W_CheckNumForName("SLEIGH") >= 0)
++        {
++            // Our data: three levels, all monsters and weapons.
++            gamemode = registered;
++        }
++        else if (W_CheckNumForName("E4M1") > 0)
+         {
+             // Ultimate Doom
+ 
+@@ -807,7 +823,8 @@ void D_SetGameDescription(void)
+     boolean is_freedoom = W_CheckNumForName("FREEDOOM") >= 0,
+             is_freedm = W_CheckNumForName("FREEDM") >= 0;
+ 
+-    gamedescription = "Unknown";
++    gamedescription = "Sleigh the Demons";
++    return;
+ 
+     if (logical_gamemission == doom)
+     {
+diff --git a/dstrings.c b/dstrings.c
+index b87f198..42b8cf7 100644
+--- a/dstrings.c
++++ b/dstrings.c
+@@ -22,14 +22,14 @@
+ 
+ char *doom1_endmsg[] =
+ {
+-  "are you sure you want to\nquit this great game?",
+-  "please don't leave, there's more\ndemons to toast!",
+-  "let's beat it -- this is turning\ninto a bloodbath!",
+-  "i wouldn't leave if i were you.\ndos is much worse.",
+-  "you're trying to say you like dos\nbetter than me, right?",
+-  "don't leave yet -- there's a\ndemon around that corner!",
+-  "ya know, next time you come in here\ni'm gonna toast ya.",
+-  "go ahead and leave. see if i care.",
++  "leave now? the cocoa is still hot.",
++  "are you sure? the demons\nwill eat all the cookies.",
++  "go on then, let them\nkeep the presents.",
++  "santa sees you when\nyou're quitting.",
++  "quit? you are on the\nnaughty list now.",
++  "stay a little longer,\nit is cold outside.",
++  "the elves had money\non you, you know.",
++  "fine. but you do\nthe dishes.",
+ };
+ 
+ char *doom2_endmsg[] =
+@@ -45,29 +45,3 @@ char *doom2_endmsg[] =
+   "you're lucky i don't smack\nyou for thinking about leaving.",
+ };
+ 
+-#if 0
+-
+-// UNUSED messages included in the source release
+-
+-char* endmsg[] =
+-{
+-  // DOOM1
+-  QUITMSG,
+-  // FinalDOOM?
+-  "fuck you, pussy!\nget the fuck out!",
+-  "you quit and i'll jizz\nin your cystholes!",
+-  "if you leave, i'll make\nthe lord drink my jizz.",
+-  "hey, ron! can we say\n'fuck' in the game?",
+-  "i'd leave: this is just\nmore monsters and levels.\nwhat a load.",
+-  "suck it down, asshole!\nyou're a fucking wimp!",
+-  "don't quit now! we're \nstill spending your money!",
+-
+-  // Internal debug. Different style, too.
+-  "THIS IS NO MESSAGE!\nPage intentionally left blank."
+-};
+-
+-#endif
+-
+-  
+-
+-
+diff --git a/f_finale.c b/f_finale.c
+index ca6775e..905eabb 100644
+--- a/f_finale.c
++++ b/f_finale.c
+@@ -67,7 +67,7 @@ typedef struct
+ 
+ static textscreen_t textscreens[] =
+ {
+-    { doom,      1, 8,  "FLOOR4_8",  E1TEXT},
++    { doom,      1, 8,  "SNOW1",  E1TEXT},
+     { doom,      2, 8,  "SFLR6_1",   E2TEXT},
+     { doom,      3, 8,  "MFLR8_4",   E3TEXT},
+     { doom,      4, 8,  "MFLR8_3",   E4TEXT},
+@@ -677,7 +677,7 @@ static void F_ArtScreenDrawer(void)
+                 }
+                 else
+                 {
+-                    lumpname = "HELP2";
++                    lumpname = "CREDIT";
+                 }
+                 break;
+             case 2:
+diff --git a/g_game.c b/g_game.c
+index 9954d78..eb7ece4 100644
+--- a/g_game.c
++++ b/g_game.c
+@@ -1426,7 +1426,7 @@ void G_DoCompleted (void)
+     else
+     {
+ 	if (secretexit) 
+-	    wminfo.next = 8; 	// go to secret level 
++	    wminfo.next = gamemap == 2 ? 7 : gamemap;	// no secret level here 
+ 	else if (gamemap == 9) 
+ 	{
+ 	    // returning from secret level 
+@@ -1447,7 +1447,7 @@ void G_DoCompleted (void)
+ 	    }                
+ 	} 
+ 	else 
+-	    wminfo.next = gamemap;          // go to next level 
++	    wminfo.next = gamemap == 2 ? 7 : gamemap;	// the third level is the boss
+     }
+ 		 
+     wminfo.maxkills = totalkills; 
+diff --git a/info.c b/info.c
+index 9389e84..94fe4c5 100644
+--- a/info.c
++++ b/info.c
+@@ -888,7 +888,8 @@ state_t	states[NUMSTATES] = {
+     {SPR_SSWV,10,5,{NULL},S_SSWV_RAISE4,0,0},	// S_SSWV_RAISE3
+     {SPR_SSWV,9,5,{NULL},S_SSWV_RAISE5,0,0},	// S_SSWV_RAISE4
+     {SPR_SSWV,8,5,{NULL},S_SSWV_RUN1,0,0},	// S_SSWV_RAISE5
+-    {SPR_KEEN,0,-1,{NULL},S_KEENSTND,0,0},	// S_KEENSTND
++    {SPR_TRE2,1,14,{NULL},S_BIGTREE,0,0},	// second picture of the blinking tree
++   	// S_KEENSTND
+     {SPR_KEEN,0,6,{NULL},S_COMMKEEN2,0,0},	// S_COMMKEEN
+     {SPR_KEEN,1,6,{NULL},S_COMMKEEN3,0,0},	// S_COMMKEEN2
+     {SPR_KEEN,2,6,{A_Scream},S_COMMKEEN4,0,0},	// S_COMMKEEN3
+@@ -1040,7 +1041,7 @@ state_t	states[NUMSTATES] = {
+     {SPR_CBRA,32768,-1,{NULL},S_NULL,0,0},	// S_CANDELABRA
+     {SPR_COL6,0,-1,{NULL},S_NULL,0,0},	// S_SKULLCOL
+     {SPR_TRE1,0,-1,{NULL},S_NULL,0,0},	// S_TORCHTREE
+-    {SPR_TRE2,0,-1,{NULL},S_NULL,0,0},	// S_BIGTREE
++    {SPR_TRE2,0,14,{NULL},S_KEENSTND,0,0},	// S_BIGTREE
+     {SPR_ELEC,0,-1,{NULL},S_NULL,0,0},	// S_TECHPILLAR
+     {SPR_CEYE,32768,6,{NULL},S_EVILEYE2,0,0},	// S_EVILEYE
+     {SPR_CEYE,32769,6,{NULL},S_EVILEYE3,0,0},	// S_EVILEYE2
+diff --git a/m_menu.c b/m_menu.c
+index fdf9fc9..6f6bcb1 100644
+--- a/m_menu.c
++++ b/m_menu.c
+@@ -57,6 +57,7 @@
+ #include "sounds.h"
+ 
+ #include "m_menu.h"
++#include "r_defs.h"
+ 
+ 
+ extern patch_t*		hu_font[HU_FONTSIZE];
+@@ -316,7 +317,7 @@ menuitem_t NewGameMenu[]=
+ menu_t  NewDef =
+ {
+     newg_end,		// # of menu items
+-    &EpiDef,		// previous menu
++    &MainDef,		// previous menu
+     NewGameMenu,	// menuitem_t ->
+     M_DrawNewGame,	// drawing routine ->
+     48,63,              // x,y
+@@ -888,8 +889,8 @@ void M_MusicVol(int choice)
+ //
+ void M_DrawMainMenu(void)
+ {
+-    V_DrawPatchDirect(94, 2,
+-                      W_CacheLumpName(DEH_String("M_DOOM"), PU_CACHE));
++    patch_t *p = W_CacheLumpName(DEH_String("M_DOOM"), PU_CACHE);
++    V_DrawPatchDirect((SCREENWIDTH - SHORT(p->width)) / 2, 2, p);
+ }
+ 
+ 
+@@ -914,10 +915,7 @@ void M_NewGame(int choice)
+ 	
+     // Chex Quest disabled the episode select screen, as did Doom II.
+ 
+-    if (gamemode == commercial || gameversion == exe_chex)
+-	M_SetupNextMenu(&NewDef);
+-    else
+-	M_SetupNextMenu(&EpiDef);
++    M_SetupNextMenu(&NewDef);	// one episode, nothing to choose
+ }
+ 
+ 
+@@ -988,11 +986,11 @@ void M_DrawOptions(void)
+     V_DrawPatchDirect(108, 15, W_CacheLumpName(DEH_String("M_OPTTTL"),
+                                                PU_CACHE));
+ 	
+-    V_DrawPatchDirect(OptionsDef.x + 175, OptionsDef.y + LINEHEIGHT * detail,
++    V_DrawPatchDirect(OptionsDef.x + 130, OptionsDef.y + LINEHEIGHT * detail,
+ 		      W_CacheLumpName(DEH_String(detailNames[detailLevel]),
+ 			              PU_CACHE));
+ 
+-    V_DrawPatchDirect(OptionsDef.x + 120, OptionsDef.y + LINEHEIGHT * messages,
++    V_DrawPatchDirect(OptionsDef.x + 130, OptionsDef.y + LINEHEIGHT * messages,
+                       W_CacheLumpName(DEH_String(msgNames[showMessages]),
+                                       PU_CACHE));
+ 
+@@ -1076,7 +1074,7 @@ void M_ReadThis2(int choice)
+     // Doom 1.9 had two menus when playing Doom 1
+     // All others had only one
+ 
+-    if (gameversion <= exe_doom_1_9 && gamemode != commercial)
++    if (0)
+     {
+         choice = 0;
+         M_SetupNextMenu(&ReadDef2);
+@@ -1966,6 +1964,16 @@ void M_Drawer (void)
+     char               *name;
+     int			start;
+ 
++    // Darken the picture behind the menu. The status bar is not drawn anew in
++    // every frame, so it stays as it is.
++    if (menuactive)
++    {
++	extern lighttable_t *colormaps;
++	byte *dark = colormaps + 256 * 15, *p = I_VideoBuffer;
++	int n = SCREENWIDTH * (gamestate == GS_LEVEL ? SCREENHEIGHT - 32 : SCREENHEIGHT);
++	while (n--) { *p = dark[*p]; p++; }
++    }
++
+     inhelpscreens = false;
+     
+     // Horiz. & Vertically center string and print it.
+diff --git a/p_spec.c b/p_spec.c
+index 17446b5..be0864a 100644
+--- a/p_spec.c
++++ b/p_spec.c
+@@ -75,7 +75,7 @@ typedef struct
+ 
+ 
+ 
+-#define MAXANIMS                32
++#define MAXANIMS                64
+ 
+ extern anim_t	anims[MAXANIMS];
+ extern anim_t*	lastanim;
+@@ -123,6 +123,18 @@ animdef_t		animdefs[] =
+     {true,	"WFALL4",	"WFALL1",	8},
+     {true,	"DBRAIN4",	"DBRAIN1",	8},
+ 	
++    // strings of lights
++    {true,	"XLIT0B",	"XLIT0A",	16},
++    {true,	"XLIT1B",	"XLIT1A",	16},
++    {true,	"XLIT2B",	"XLIT2A",	16},
++    {true,	"XLIT3B",	"XLIT3A",	16},
++    {true,	"XLIT4B",	"XLIT4A",	16},
++    {true,	"XLIT5B",	"XLIT5A",	16},
++    {true,	"XLIT6B",	"XLIT6A",	16},
++    {true,	"XLIT7B",	"XLIT7A",	16},
++    {true,	"XLIT8B",	"XLIT8A",	16},
++    {true,	"XLIT9B",	"XLIT9A",	16},
++
+     {-1,        "",             "",             0},
+ };
+ 
+diff --git a/p_switch.c b/p_switch.c
+index ed4feec..d62234b 100644
+--- a/p_switch.c
++++ b/p_switch.c
+@@ -121,7 +121,8 @@ void P_InitSwitchList(void)
+ 	    break;
+ 	}
+ 		
+-	if (alphSwitchList[i].episode <= episode)
++	if (alphSwitchList[i].episode <= episode
++	    && R_CheckTextureNumForName(alphSwitchList[i].name1) >= 0)	// only those we ship
+ 	{
+ #if 0	// UNUSED - debug?
+ 	    int		value;
+diff --git a/wi_stuff.c b/wi_stuff.c
+index ddb9a66..2d96b8c 100644
+--- a/wi_stuff.c
++++ b/wi_stuff.c
+@@ -44,6 +44,8 @@
+ #include "v_video.h"
+ 
+ #include "wi_stuff.h"
++#include "i_video.h"
++#include "sl.h"
+ 
+ //
+ // Data needed to add patches to full screen intermission pics.
+@@ -598,6 +600,10 @@ void WI_updateAnimatedBack(void)
+ 
+ void WI_drawAnimatedBack(void)
+ {
++    // Ours has no animations, but it snows.
++    sl_snow_draw (I_VideoBuffer, 0, 0, SCREENWIDTH, SCREENHEIGHT);
++    return;
++
+     int			i;
+     anim_t*		a;
+ 
+@@ -1470,7 +1476,7 @@ void WI_drawStats(void)
+     V_DrawPatch(SP_TIMEX, SP_TIMEY, timepatch);
+     WI_drawTime(SCREENWIDTH/2 - SP_TIMEX, SP_TIMEY, cnt_time);
+ 
+-    if (wbs->epsd < 3)
++    if (0)	// no par times
+     {
+ 	V_DrawPatch(SCREENWIDTH/2 + SP_TIMEX, SP_TIMEY, par);
+ 	WI_drawTime(SCREENWIDTH - SP_TIMEX, SP_TIMEY, cnt_par);
+@@ -1703,7 +1709,8 @@ static void WI_loadUnloadData(load_callback_t callback)
+ 
+ static void WI_loadCallback(char *name, patch_t **variable)
+ {
+-    *variable = W_CacheLumpName(name, PU_STATIC);
++    // levels and animations we do not have
++    *variable = W_CheckNumForName(name) < 0 ? NULL : W_CacheLumpName(name, PU_STATIC);
+ }
+ 
+ void WI_loadData(void)
+@@ -1734,7 +1741,7 @@ void WI_loadData(void)
+ 
+ static void WI_unloadCallback(char *name, patch_t **variable)
+ {
+-    W_ReleaseLumpName(name);
++    if (W_CheckNumForName(name) >= 0) W_ReleaseLumpName(name);
+     *variable = NULL;
+ }
+ 

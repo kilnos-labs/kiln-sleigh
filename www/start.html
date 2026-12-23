@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleigh the Demons</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.45 system-ui, sans-serif; background: #0d1b2e; color: #eef4fb; }
+main { max-width: 34rem; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
+h1 { font-size: 1.7rem; margin: .4rem 0 .2rem; }
+p { margin: .5rem 0; }
+.beta { font-size: .8rem; background: #274466; border-radius: .4rem; padding: .1rem .45rem; vertical-align: middle; }
+section { background: #152944; border: 1px solid #2b4668; border-radius: .8rem; padding: .8rem 1rem; margin: 1rem 0; }
+h2 { font-size: 1.1rem; margin: 0 0 .4rem; }
+button, a.go { display: block; width: 100%; padding: .85rem; margin: .6rem 0; border: 0; border-radius: .7rem;
+  font: inherit; font-weight: 650; text-align: center; text-decoration: none; background: #c8313f; color: #fff; cursor: pointer; }
+button.plain { background: #2b4668; }
+button:disabled { opacity: .45; cursor: default; }
+label { display: flex; gap: .7rem; align-items: center; padding: .45rem 0; }
+input { width: 1.3rem; height: 1.3rem; flex: none; }
+#msg { min-height: 1.5rem; color: #ffd27d; }
+[hidden] { display: none !important; }
+small { color: #b7c7da; }
+</style>
+</head>
+<body>
+<main>
+<h1>Sleigh the Demons <span class="beta">beta</span></h1>
+<p>A snowball fight on the printer's screen. Your phone is the gamepad.</p>
+<p id="msg" role="status">Checking the printer...</p>
+
+<section id="setup">
+  <label><input type="checkbox" id="beep" checked> Beeper tunes on the printer</label>
+  <label><input type="checkbox" id="light" checked> Chamber light joins in</label>
+  <button id="start" disabled>Start the game</button>
+  <small>The printer's touch screen goes to the game until you leave it. A print start or an emergency stop ends the game at once.</small>
+</section>
+
+<section id="running" hidden>
+  <a class="go" id="play" href="#">Open the gamepad</a>
+  <button class="plain" id="stop">End the game</button>
+</section>
+
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let st = null, note = '', until = 0;
+async function call(path, body) {
+  const o = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+  const r = await fetch('/server/sleigh/' + path, o), j = await r.json();
+  if (!r.ok) throw Error(j.error ? j.error.message : r.statusText);
+  return j.result;
+}
+function say(t) { note = t; until = Date.now() + 8000; }
+function show() {
+  const run = st.state === 'running', idle = st.state === 'idle';
+  $('setup').hidden = !idle; $('running').hidden = !run;
+  $('start').disabled = !idle || !!st.refused;
+  $('play').href = 'http://' + location.hostname + ':' + st.port + '/';
+  let t = { starting: 'Starting, the touch screen makes room...', running: 'The game runs on the printer.', restoring: 'The touch screen is coming back...' }[st.state];
+  if (idle) t = st.refused ? 'Not now: ' + st.refused + '.' : st.last_end ? 'Ready. Last game ended: ' + st.last_end + '.' : 'Ready.';
+  $('msg').textContent = Date.now() < until ? note : t;
+}
+async function tick() {
+  try { st = await call('status'); show(); }
+  catch (e) { $('msg').textContent = 'The printer does not answer: ' + e.message; $('start').disabled = true; }
+}
+$('start').onclick = async () => {
+  $('start').disabled = true;
+  try { await call('start', { beep: $('beep').checked, light: $('light').checked }); } catch (e) { say(e.message); }
+  tick();
+};
+$('stop').onclick = async () => { try { await call('stop', {}); } catch (e) { say(e.message); } tick(); };
+tick(); setInterval(tick, 1500);
+</script>
+</body>
+</html>

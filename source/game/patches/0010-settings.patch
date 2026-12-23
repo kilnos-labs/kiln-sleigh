@@ -1,0 +1,34 @@
+diff --git a/m_config.c b/m_config.c
+index 865e168..4b2fe5c 100644
+--- a/m_config.c
++++ b/m_config.c
+@@ -1606,6 +1606,9 @@ static const int scantokey[128] =
+ };
+ 
+ 
++void sl_config_save(void);
++void sl_config_load(void);
++
+ static void SaveDefaultCollection(default_collection_t *collection)
+ {
+ #if ORIGCODE
+@@ -1845,8 +1848,7 @@ void M_SetConfigFilenames(char *main_config, char *extra_config)
+ 
+ void M_SaveDefaults (void)
+ {
+-    SaveDefaultCollection(&doom_defaults);
+-    SaveDefaultCollection(&extra_defaults);
++    sl_config_save();	// src/sl_config.c
+ }
+ 
+ //
+@@ -1928,8 +1930,7 @@ void M_LoadDefaults (void)
+             = M_StringJoin(configdir, default_extra_config, NULL);
+     }
+ 
+-    LoadDefaultCollection(&doom_defaults);
+-    LoadDefaultCollection(&extra_defaults);
++    sl_config_load();
+ }
+ 
+ // Get a configuration file variable by its name

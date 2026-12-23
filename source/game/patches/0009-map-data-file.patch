@@ -1,0 +1,16 @@
+diff --git a/config.h b/config.h
+index 7e05102..ace2b0a 100644
+--- a/config.h
++++ b/config.h
+@@ -37,7 +37,10 @@
+ #undef HAVE_MEMORY_H
+ 
+ /* Define to 1 if you have the `mmap' function. */
+-#undef HAVE_MMAP
++/* src/sl_wadfile.c maps the data file. This line used to switch it off. */
++#ifndef HAVE_MMAP
++#define HAVE_MMAP 1
++#endif
+ 
+ /* Define to 1 if you have the `sched_setaffinity' function. */
+ #undef HAVE_SCHED_SETAFFINITY

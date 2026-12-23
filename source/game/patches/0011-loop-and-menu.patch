@@ -1,0 +1,47 @@
+diff --git a/d_loop.c b/d_loop.c
+index 1939dbd..fb14f54 100644
+--- a/d_loop.c
++++ b/d_loop.c
+@@ -776,12 +776,15 @@ void TryRunTics (void)
+         // Don't stay in this loop forever.  The menu is still running,
+         // so return to update the screen
+ 
+-	if (I_GetTime() / ticdup - entertic > 0)
++	// (Not when a new tic just came: returning then drew every picture twice.)
++	if (lowtic < gametic/ticdup + counts
++	    && I_GetTime() / ticdup - entertic > 0)
+ 	{
+ 	    return;
+ 	}
+ 
+-        I_Sleep(1);
++        if (lowtic < gametic/ticdup + counts)
++            I_Sleep(1);
+     }
+ 
+     // run the count * ticdup dics
+diff --git a/m_menu.c b/m_menu.c
+index 6f6bcb1..a58c694 100644
+--- a/m_menu.c
++++ b/m_menu.c
+@@ -321,7 +321,7 @@ menu_t  NewDef =
+     NewGameMenu,	// menuitem_t ->
+     M_DrawNewGame,	// drawing routine ->
+     48,63,              // x,y
+-    hurtme		// lastOn
++    toorough		// lastOn: the easier one, phones have no sidestep button
+ };
+ 
+ 
+@@ -1126,6 +1126,11 @@ int     quitsounds2[8] =
+ 
+ 
+ // The page shows Yes and No buttons while a question is open.
++boolean M_InSubMenu(void)
++{
++    return currentMenu && currentMenu->prevMenu;
++}
++
+ boolean messageToPrint_yn(void)
+ {
+     return messageToPrint && messageNeedsInput;

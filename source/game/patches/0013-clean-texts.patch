@@ -1,0 +1,151 @@
+diff --git a/am_map.c b/am_map.c
+index d3d504e..8955ab7 100644
+--- a/am_map.c
++++ b/am_map.c
+@@ -995,7 +995,6 @@ AM_drawFline
+     register int ay;
+     register int d;
+     
+-    static int fuck = 0;
+ 
+     // For debugging only
+     if (      fl->a.x < 0 || fl->a.x >= f_w
+@@ -1003,7 +1002,6 @@ AM_drawFline
+ 	   || fl->b.x < 0 || fl->b.x >= f_w
+ 	   || fl->b.y < 0 || fl->b.y >= f_h)
+     {
+-        DEH_fprintf(stderr, "fuck %d \r", fuck++);
+ 	return;
+     }
+ 
+diff --git a/d_englsh.h b/d_englsh.h
+index b54b198..511fe41 100644
+--- a/d_englsh.h
++++ b/d_englsh.h
+@@ -143,7 +143,7 @@
+ #define HUSTR_E1M5	"E1M5: Phobos Lab"
+ #define HUSTR_E1M6	"E1M6: Central Processing"
+ #define HUSTR_E1M7	"E1M7: Computer Station"
+-#define HUSTR_E1M8	"3: Four Roasting Demons"
++#define HUSTR_E1M8	"3: Roasting Demons"
+ #define HUSTR_E1M9	"E1M9: Military Base"
+ 
+ #define HUSTR_E2M1	"E2M1: Deimos Anomaly"
+diff --git a/dstrings.c b/dstrings.c
+index 42b8cf7..5ede134 100644
+--- a/dstrings.c
++++ b/dstrings.c
+@@ -32,16 +32,5 @@ char *doom1_endmsg[] =
+   "fine. but you do\nthe dishes.",
+ };
+ 
+-char *doom2_endmsg[] =
+-{
+-  // QuitDOOM II messages
+-  "are you sure you want to\nquit this great game?",
+-  "you want to quit?\nthen, thou hast lost an eighth!",
+-  "don't go now, there's a \ndimensional shambler waiting\nat the dos prompt!",
+-  "get outta here and go back\nto your boring programs.",
+-  "if i were your boss, i'd \n deathmatch ya in a minute!",
+-  "look, bud. you leave now\nand you forfeit your body count!",
+-  "just leave. when you come\nback, i'll be waiting with a bat.",
+-  "you're lucky i don't smack\nyou for thinking about leaving.",
+-};
+-
++// not used, there is only one set
++char *doom2_endmsg[] = { "", "", "", "", "", "", "", "" };
+diff --git a/hu_stuff.c b/hu_stuff.c
+index b63cac7..d2d9eef 100644
+--- a/hu_stuff.c
++++ b/hu_stuff.c
+@@ -94,8 +94,8 @@ static char		chat_dest[MAXPLAYERS];
+ static hu_itext_t w_inputbuffer[MAXPLAYERS];
+ 
+ static boolean		message_on;
+-boolean			message_dontfuckwithme;
+-static boolean		message_nottobefuckedwith;
++boolean			message_force;
++static boolean		message_forced;
+ 
+ static hu_stext_t	w_message;
+ static int		message_counter;
+@@ -316,8 +316,8 @@ void HU_Start(void)
+ 
+     plr = &players[consoleplayer];
+     message_on = false;
+-    message_dontfuckwithme = false;
+-    message_nottobefuckedwith = false;
++    message_force = false;
++    message_forced = false;
+     chat_on = false;
+ 
+     // create the message widget
+@@ -409,22 +409,22 @@ void HU_Ticker(void)
+     if (message_counter && !--message_counter)
+     {
+ 	message_on = false;
+-	message_nottobefuckedwith = false;
++	message_forced = false;
+     }
+ 
+-    if (showMessages || message_dontfuckwithme)
++    if (showMessages || message_force)
+     {
+ 
+ 	// display message if necessary
+-	if ((plr->message && !message_nottobefuckedwith)
+-	    || (plr->message && message_dontfuckwithme))
++	if ((plr->message && !message_forced)
++	    || (plr->message && message_force))
+ 	{
+ 	    HUlib_addMessageToSText(&w_message, 0, plr->message);
+ 	    plr->message = 0;
+ 	    message_on = true;
+ 	    message_counter = HU_MSGTIMEOUT;
+-	    message_nottobefuckedwith = message_dontfuckwithme;
+-	    message_dontfuckwithme = 0;
++	    message_forced = message_force;
++	    message_force = 0;
+ 	}
+ 
+     } // else message_on = false;
+@@ -454,7 +454,7 @@ void HU_Ticker(void)
+ 						    DEH_String(player_names[i]),
+ 						    w_inputbuffer[i].l.l);
+ 			    
+-			    message_nottobefuckedwith = true;
++			    message_forced = true;
+ 			    message_on = true;
+ 			    message_counter = HU_MSGTIMEOUT;
+ 			    if ( gamemode == commercial )
+diff --git a/m_menu.c b/m_menu.c
+index a58c694..4a7e6d4 100644
+--- a/m_menu.c
++++ b/m_menu.c
+@@ -61,7 +61,7 @@
+ 
+ 
+ extern patch_t*		hu_font[HU_FONTSIZE];
+-extern boolean		message_dontfuckwithme;
++extern boolean		message_force;
+ 
+ extern boolean		chat_on;		// in heads-up code
+ 
+@@ -1022,7 +1022,7 @@ void M_ChangeMessages(int choice)
+     else
+ 	players[consoleplayer].message = DEH_String(MSGON);
+ 
+-    message_dontfuckwithme = true;
++    message_force = true;
+ }
+ 
+ 
+@@ -1074,7 +1074,7 @@ void M_ReadThis2(int choice)
+     // Doom 1.9 had two menus when playing Doom 1
+     // All others had only one
+ 
+-    if (0)
++    if (1)	// second page: the keyboard
+     {
+         choice = 0;
+         M_SetupNextMenu(&ReadDef2);

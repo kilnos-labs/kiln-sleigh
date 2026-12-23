@@ -1,0 +1,167 @@
+diff --git a/i_sound.c b/i_sound.c
+index c80a9d1..cb5fb48 100644
+--- a/i_sound.c
++++ b/i_sound.c
+@@ -19,7 +19,7 @@
+ #include <stdlib.h>
+ 
+ #if defined(FEATURE_SOUND) && !defined(__DJGPP__)
+-#include <SDL_mixer.h>
++/* no SDL here, see src/sl_sound.c */
+ #endif
+ 
+ #include "config.h"
+diff --git a/m_menu.c b/m_menu.c
+index 6df9655..fdf9fc9 100644
+--- a/m_menu.c
++++ b/m_menu.c
+@@ -634,14 +634,13 @@ void M_DoSave(int slot)
+ //
+ void M_SaveSelect(int choice)
+ {
+-    // we are going to be intercepting all chars
+-    saveStringEnter = 1;
++    extern int leveltime;
+     
+     saveSlot = choice;
+-    M_StringCopy(saveOldString,savegamestrings[choice], SAVESTRINGSIZE);
+-    if (!strcmp(savegamestrings[choice], EMPTYSTRING))
+-	savegamestrings[choice][0] = 0;
+-    saveCharIndex = strlen(savegamestrings[choice]);
++    M_snprintf(savegamestrings[choice], SAVESTRINGSIZE, "Level %d  %d:%02d  %d%%",
++               gamemap == 8 ? 3 : gamemap, leveltime / 35 / 60, leveltime / 35 % 60,
++               players[consoleplayer].health);
++    M_DoSave(choice);
+ }
+ 
+ //
+@@ -1128,6 +1127,12 @@ int     quitsounds2[8] =
+ 
+ 
+ 
++// The page shows Yes and No buttons while a question is open.
++boolean messageToPrint_yn(void)
++{
++    return messageToPrint && messageNeedsInput;
++}
++
+ void M_QuitResponse(int key)
+ {
+     if (key != key_menu_confirm)
+@@ -1140,7 +1145,10 @@ void M_QuitResponse(int key)
+ 	    S_StartSound(NULL,quitsounds[(gametic>>2)&7]);
+ 	I_WaitVBL(105);
+     }
+-    I_Quit ();
++    // The game runs as a service: "quit" goes back to the title.
++    currentMenu->lastOn = itemOn;
++    M_ClearMenus ();
++    D_StartTitle ();
+ }
+ 
+ 
+diff --git a/p_local.h b/p_local.h
+index 95fa405..17c44e8 100644
+--- a/p_local.h
++++ b/p_local.h
+@@ -152,7 +152,7 @@ typedef struct
+ // Extended MAXINTERCEPTS, to allow for intercepts overrun emulation.
+ 
+ #define MAXINTERCEPTS_ORIGINAL 128
+-#define MAXINTERCEPTS          (MAXINTERCEPTS_ORIGINAL + 61)
++#define MAXINTERCEPTS          1024
+ 
+ extern intercept_t	intercepts[MAXINTERCEPTS];
+ extern intercept_t*	intercept_p;
+diff --git a/p_maputl.c b/p_maputl.c
+index 916f2b6..e79939c 100644
+--- a/p_maputl.c
++++ b/p_maputl.c
+@@ -601,7 +601,7 @@ PIT_AddLineIntercepts (line_t* ld)
+     intercept_p->isaline = true;
+     intercept_p->d.line = ld;
+     InterceptsOverrun(intercept_p - intercepts, intercept_p);
+-    intercept_p++;
++    if (intercept_p < &intercepts[MAXINTERCEPTS - 1]) intercept_p++;
+ 
+     return true;	// continue
+ }
+@@ -667,7 +667,7 @@ boolean PIT_AddThingIntercepts (mobj_t* thing)
+     intercept_p->isaline = false;
+     intercept_p->d.thing = thing;
+     InterceptsOverrun(intercept_p - intercepts, intercept_p);
+-    intercept_p++;
++    if (intercept_p < &intercepts[MAXINTERCEPTS - 1]) intercept_p++;
+ 
+     return true;		// keep going
+ }
+@@ -826,6 +826,9 @@ static void InterceptsMemoryOverrun(int location, int value)
+ 
+ static void InterceptsOverrun(int num_intercepts, intercept_t *intercept)
+ {
++    // The list is long enough here, the old overrun is not imitated.
++    return;
++
+     int location;
+ 
+     if (num_intercepts <= MAXINTERCEPTS_ORIGINAL)
+diff --git a/r_bsp.c b/r_bsp.c
+index 9a78812..045fff4 100644
+--- a/r_bsp.c
++++ b/r_bsp.c
+@@ -78,7 +78,7 @@ typedef	struct
+ } cliprange_t;
+ 
+ 
+-#define MAXSEGS		32
++#define MAXSEGS		(SCREENWIDTH/2+1)
+ 
+ // newend is one past the last valid seg
+ cliprange_t*	newend;
+diff --git a/r_defs.h b/r_defs.h
+index a64ac84..ac236a2 100644
+--- a/r_defs.h
++++ b/r_defs.h
+@@ -48,7 +48,7 @@
+ #define SIL_TOP			2
+ #define SIL_BOTH		3
+ 
+-#define MAXDRAWSEGS		256
++#define MAXDRAWSEGS		768
+ 
+ 
+ 
+diff --git a/r_plane.c b/r_plane.c
+index ea1611c..74173f0 100644
+--- a/r_plane.c
++++ b/r_plane.c
+@@ -42,14 +42,14 @@ planefunction_t		ceilingfunc;
+ //
+ 
+ // Here comes the obnoxious "visplane".
+-#define MAXVISPLANES	128
++#define MAXVISPLANES	384
+ visplane_t		visplanes[MAXVISPLANES];
+ visplane_t*		lastvisplane;
+ visplane_t*		floorplane;
+ visplane_t*		ceilingplane;
+ 
+ // ?
+-#define MAXOPENINGS	SCREENWIDTH*64
++#define MAXOPENINGS	SCREENWIDTH*160
+ short			openings[MAXOPENINGS];
+ short*			lastopening;
+ 
+diff --git a/r_things.h b/r_things.h
+index 256a5eb..b1ae62d 100644
+--- a/r_things.h
++++ b/r_things.h
+@@ -22,7 +22,7 @@
+ 
+ 
+ 
+-#define MAXVISSPRITES  	128
++#define MAXVISSPRITES  	192
+ 
+ extern vissprite_t	vissprites[MAXVISSPRITES];
+ extern vissprite_t*	vissprite_p;

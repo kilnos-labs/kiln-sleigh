@@ -1,0 +1,164 @@
+diff --git a/d_englsh.h b/d_englsh.h
+index 9beddbe..b54b198 100644
+--- a/d_englsh.h
++++ b/d_englsh.h
+@@ -34,7 +34,7 @@
+ //	M_Menu.C
+ //
+ #define PRESSKEY 	"press a key."
+-#define PRESSYN 	"press y or n."
++#define PRESSYN 	"yes or no?"
+ #define QUITMSG	"are you sure you want to\nquit this great game?"
+ #define LOADNET 	"you can't do load while in a net game!\n\n"PRESSKEY
+ #define QLOADNET	"you can't quickload during a netgame!\n\n"PRESSKEY
+@@ -60,7 +60,7 @@
+ #define NETEND	"you can't end a netgame!\n\n"PRESSKEY
+ #define ENDGAME	"are you sure you want to end the game?\n\n"PRESSYN
+ 
+-#define DOSY		"(press y to go to the title.)"
++#define DOSY		"(back to the title: yes or no?)"
+ 
+ #define DETAILHI	"High detail"
+ #define DETAILLO	"Low detail"
+@@ -108,13 +108,13 @@
+ #define GOTSHELLBOX	"A big jar of peppermints!"
+ #define GOTBACKPACK	"Santa's sack! Room for more."
+ 
+-#define GOTBFG9000	"The Big Festive Gun!"
++#define GOTBFG9000	"The Big Festive Globe!"
+ #define GOTCHAINGUN	"The tree lights! Set to DISCO."
+ #define GOTCHAINSAW	"A spinning cookie cutter! Who wants to be a star?"
+ #define GOTLAUNCHER	"A box of presents. Special delivery!"
+ #define GOTPLASMA	"A leaf blower full of snowflakes!"
+ #define GOTSHOTGUN	"The big magic candy cane! Sweet."
+-#define GOTSHOTGUN2	"You got the super shotgun!"
++#define GOTSHOTGUN2	"Two candy canes at once!"
+ 
+ //
+ // P_Doors.C
+diff --git a/d_main.c b/d_main.c
+index 6357baf..3cf43e5 100644
+--- a/d_main.c
++++ b/d_main.c
+@@ -1372,7 +1372,7 @@ void D_DoomMain (void)
+ 
+     // Load configuration files before initialising other subsystems.
+     DEH_printf("M_LoadDefaults: Load system defaults.\n");
+-    M_SetConfigFilenames("default.cfg", PROGRAM_PREFIX "doom.cfg");
++    M_SetConfigFilenames("sleigh.cfg", "sleigh-more.cfg");
+     D_BindVariables();
+     M_LoadDefaults();
+ 
+diff --git a/g_game.c b/g_game.c
+index eb7ece4..2268e1c 100644
+--- a/g_game.c
++++ b/g_game.c
+@@ -71,6 +71,8 @@
+ 
+ 
+ #include "g_game.h"
++#include "sl_motion.h"
++void sl_event (int ev, int a, int b);
+ 
+ 
+ #define SAVEGAMESIZE	0x2c000
+@@ -602,6 +604,8 @@ void G_BuildTiccmd (ticcmd_t* cmd, int maketic)
+ //
+ void G_DoLoadLevel (void) 
+ { 
++    sl_event (EV_LEVEL, 0, 0);
++
+     int             i; 
+ 
+     // Set the sky map.
+@@ -1345,6 +1349,8 @@ void G_SecretExitLevel (void)
+  
+ void G_DoCompleted (void) 
+ { 
++    sl_event (gamemap == 8 ? EV_WIN : EV_LEVEL, gamemap, 0);
++
+     int             i; 
+ 	 
+     gameaction = ga_nothing; 
+diff --git a/p_enemy.c b/p_enemy.c
+index 91555f9..90b3489 100644
+--- a/p_enemy.c
++++ b/p_enemy.c
+@@ -26,6 +26,8 @@
+ 
+ #include "doomdef.h"
+ #include "p_local.h"
++#include "sl_motion.h"
++void sl_event (int ev, int a, int b);
+ 
+ #include "s_sound.h"
+ 
+@@ -1586,6 +1588,9 @@ void A_Fall (mobj_t *actor)
+ //
+ void A_Explode (mobj_t* thingy)
+ {
++    mobj_t *p = players[consoleplayer].mo;
++    if (p)
++	sl_event (EV_EXPLODE, P_AproxDistance (thingy->x - p->x, thingy->y - p->y) >> FRACBITS, 0);
+     P_RadiusAttack(thingy, thingy->target, 128);
+ }
+ 
+diff --git a/p_inter.c b/p_inter.c
+index 1eb58cf..32871e3 100644
+--- a/p_inter.c
++++ b/p_inter.c
+@@ -38,6 +38,8 @@
+ #include "s_sound.h"
+ 
+ #include "p_inter.h"
++#include "sl_motion.h"
++void sl_event (int ev, int a, int b);
+ 
+ 
+ #define BONUSADD	6
+@@ -653,6 +655,7 @@ P_TouchSpecialThing
+     if (special->flags & MF_COUNTITEM)
+ 	player->itemcount++;
+     P_RemoveMobj (special);
++    sl_event (EV_PICKUP, special->sprite, 0);
+     player->bonuscount += BONUSADD;
+     if (player == &players[consoleplayer])
+ 	S_StartSound (NULL, sound);
+@@ -694,6 +697,8 @@ P_KillMobj
+ 	players[0].killcount++;
+     }
+     
++    sl_event (target->player ? EV_DEAD : EV_KILL, target->type, 0);
++
+     if (target->player)
+     {
+ 	// count environment kills against you
+@@ -875,6 +880,7 @@ P_DamageMobj
+ 	if (player->health < 0)
+ 	    player->health = 0;
+ 	
++	sl_event (EV_HURT, damage, 0);
+ 	player->attacker = source;
+ 	player->damagecount += damage;	// add damage after armor / invuln
+ 
+diff --git a/p_pspr.c b/p_pspr.c
+index e4774c7..ed04647 100644
+--- a/p_pspr.c
++++ b/p_pspr.c
+@@ -34,6 +34,8 @@
+ #include "sounds.h"
+ 
+ #include "p_pspr.h"
++#include "sl_motion.h"
++void sl_event (int ev, int a, int b);
+ 
+ #define LOWERSPEED		FRACUNIT*6
+ #define RAISESPEED		FRACUNIT*6
+@@ -240,6 +242,7 @@ void P_FireWeapon (player_t* player)
+ 	
+     if (!P_CheckAmmo (player))
+ 	return;
++    sl_event (EV_FIRE, player->readyweapon, 0);
+ 	
+     P_SetMobjState (player->mo, S_PLAY_ATK1);
+     newstate = weaponinfo[player->readyweapon].atkstate;

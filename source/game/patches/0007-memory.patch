@@ -1,0 +1,70 @@
+diff --git a/p_tick.c b/p_tick.c
+index 2289350..83a1317 100644
+--- a/p_tick.c
++++ b/p_tick.c
+@@ -94,13 +94,15 @@ void P_AllocateThinker (thinker_t*	thinker)
+ void P_RunThinkers (void)
+ {
+     thinker_t*	currentthinker;
++    thinker_t*	next;
+ 
+     currentthinker = thinkercap.next;
+     while (currentthinker != &thinkercap)
+     {
+ 	if ( currentthinker->function.acv == (actionf_v)(-1) )
+ 	{
+-	    // time to remove it
++	    // time to remove it, and not to look at it any more
++	    next = currentthinker->next;
+ 	    currentthinker->next->prev = currentthinker->prev;
+ 	    currentthinker->prev->next = currentthinker->next;
+ 	    Z_Free (currentthinker);
+@@ -109,8 +111,9 @@ void P_RunThinkers (void)
+ 	{
+ 	    if (currentthinker->function.acp1)
+ 		currentthinker->function.acp1 (currentthinker);
++	    next = currentthinker->next;	// may be new
+ 	}
+-	currentthinker = currentthinker->next;
++	currentthinker = next;
+     }
+ }
+ 
+diff --git a/r_things.c b/r_things.c
+index 7269161..751bda8 100644
+--- a/r_things.c
++++ b/r_things.c
+@@ -367,6 +367,18 @@ void R_DrawMaskedColumn (column_t* column)
+ 	{
+ 	    dc_source = (byte *)column + 3;
+ 	    dc_texturemid = basetexturemid - (column->topdelta<<FRACBITS);
++
++	    // Rounding can ask for the row above or below this piece. That was
++	    // a stray dot on the screen and a read outside the picture.
++	    while (dc_yl <= dc_yh && dc_texturemid + (dc_yl-centery)*dc_iscale < 0)
++		dc_yl++;
++	    while (dc_yh >= dc_yl && dc_texturemid + (dc_yh-centery)*dc_iscale >= column->length<<FRACBITS)
++		dc_yh--;
++	    if (dc_yl > dc_yh)
++	    {
++		column = (column_t *)((byte *)column + column->length + 4);
++		continue;
++	    }
+ 	    // dc_source = (byte *)column + 3 - column->topdelta;
+ 
+ 	    // Drawn by either R_DrawColumn
+diff --git a/st_stuff.c b/st_stuff.c
+index e25accc..9bbe39e 100644
+--- a/st_stuff.c
++++ b/st_stuff.c
+@@ -1234,7 +1234,9 @@ void ST_createWidgets(void)
+ 		  ST_AMMOX,
+ 		  ST_AMMOY,
+ 		  tallnum,
+-		  &plyr->ammo[weaponinfo[plyr->readyweapon].ammo],
++		  // mittens and cutter have none, ST_updateWidgets sets it right
++		  &plyr->ammo[weaponinfo[plyr->readyweapon].ammo == am_noammo
++			      ? 0 : weaponinfo[plyr->readyweapon].ammo],
+ 		  &st_statusbaron,
+ 		  ST_AMMOWIDTH );
+ 

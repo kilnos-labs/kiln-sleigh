@@ -1,0 +1,42 @@
+diff --git a/p_mobj.c b/p_mobj.c
+index a3b9c43..6fc17d4 100644
+--- a/p_mobj.c
++++ b/p_mobj.c
+@@ -32,6 +32,7 @@
+ #include "s_sound.h"
+ 
+ #include "doomstat.h"
++#include "r_state.h"
+ 
+ 
+ void G_PlayerReborn (int player);
+@@ -590,6 +591,29 @@ void P_RemoveMobj (mobj_t* mobj)
+     
+     // stop any playing sound
+     S_StopSound (mobj);
++
++    // Nobody may remember it: the memory is used for something else soon.
++    {
++	thinker_t *t;
++	int i;
++
++	for (t = thinkercap.next; t != &thinkercap; t = t->next)
++	{
++	    mobj_t *m = (mobj_t *)t;
++	    if (t->function.acp1 != (actionf_p1)P_MobjThinker)
++		continue;
++	    if (m->target == mobj)
++		m->target = NULL;
++	    if (m->tracer == mobj)
++		m->tracer = NULL;
++	}
++	for (i = 0; i < MAXPLAYERS; i++)
++	    if (players[i].attacker == mobj)
++		players[i].attacker = NULL;
++	for (i = 0; i < numsectors; i++)
++	    if (sectors[i].soundtarget == mobj)
++		sectors[i].soundtarget = NULL;
++    }
+     
+     // free block
+     P_RemoveThinker ((thinker_t*)mobj);
