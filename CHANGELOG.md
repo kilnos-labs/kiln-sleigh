@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 (beta)
+
+- After an update from Fluidd or Mainsail, Moonraker restarts too, so both
+  parts of the plugin are the new version. If you update from 0.1.0 or 0.1.1,
+  restart the printer once afterwards.
+
 ## 0.1.1 (beta)
 
 - When the phone loses its connection or shows something else for a moment, the
