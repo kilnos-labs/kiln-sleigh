@@ -61,6 +61,8 @@ KEEP_EVERY = 20.        # s, _SLEIGH_KEEP
 PING_EVERY = 5.         # s, to the root helper
 MOVE_EVERY = .1         # s between two moves, light levels or sounds
 STEP = 25.              # mm, _SLEIGH_MOVE's longest move
+GRACE = 12.             # s on hold. The game says "away" after 10, this is
+                        # in case it doesn't
 ASK_EVERY = 3.          # s between two requests to switch moves on
 
 BUSY_PRINT = ("printing", "paused")
@@ -131,6 +133,16 @@ def plain_reason(e: object) -> str:
 
 class Refused(Exception):
     pass
+
+
+# Why the game asks for "off": its word, then the line for the player
+OFF_TEXT = {
+    "player": "",
+    "takeover": "Off: another device took over.",
+    "newpage": "Off: the page was opened anew. Switch it on again if you like.",
+    "end": "Off: the game ended.",
+    "away": "Off: the phone was away for more than 10 seconds. Switch it on "
+            "again if you like."}
 
 
 def read_mem_available(path: str = "") -> int:
@@ -227,6 +239,8 @@ class Sleigh:
         self.moves = "off"          # preparing, on
         self.asked = -ASK_EVERY     # last request to switch moves on
         self.moves_task: Optional[asyncio.Task] = None
+        self.hold: Optional[asyncio.TimerHandle] = None
+        self.off_text = ""
         self.address = ""
         self.beep = False
         self.light = False
@@ -298,7 +312,7 @@ class Sleigh:
             self._end("Klipper stopped", now=True)
 
     def _on_lost(self) -> None:
-        self.moves = "off"
+        self._set_moves("off", "Klipper stopped")
         self._end("Klipper stopped", now=True)
 
     def _end(self, why: str, now: bool = False) -> None:
@@ -378,7 +392,8 @@ class Sleigh:
         self.writer = writer
         self.state = "starting"
         self.last_end = ""
-        self.moves, self.target, self.level = "off", None, None
+        self.target, self.level = None, None
+        self._set_moves("off", "a new game")
         self.beep, self.light, self.sound = beep, light, ""
         self.used_light = self.used_beep = False
         self.clients, self.idle = 0, 0.
@@ -445,7 +460,7 @@ class Sleigh:
             script.append("_SLEIGH_END")
         if self.used_beep:
             script.append("SOUND_STOP")
-        self.moves = "off"
+        self._set_moves("off", "the game is over: %s" % (self.last_end,))
         if self.moves_task is not None:
             # homing can't be cut short: _SLEIGH_END below waits for its end
             await asyncio.gather(self.moves_task, return_exceptions=True)
@@ -463,8 +478,8 @@ class Sleigh:
         try:
             if f[0] == "H":
                 self.clients, self.idle = int(f[1]), float(f[2])
-                if self.clients == 0 and self.moves in ("on", "preparing"):
-                    self._ask_moves(False)
+                if self.clients == 0:
+                    self._hold_moves("no page is connected")
                 if self.clients == 0 and self.idle > NOBODY_AFTER:
                     self._end("nobody was playing")
                 elif self.idle > IDLE_AFTER:
@@ -473,12 +488,18 @@ class Sleigh:
                 v = [float(x) for x in f[1:4]]
                 if len(v) == 2:
                     v.append(200.)
-                if self.moves == "on" and self.idle < REST_AFTER and \
+                if self.moves == "on" and self.hold is None and \
+                        self.idle < REST_AFTER and \
                         len(v) == 3 and all(math.isfinite(x) for x in v):
                     self.target = v
                     self.wake.set()
             elif f[0] == "W" and f[1] == "motion":
-                self._ask_moves(f[2] == "1")
+                word = f[3] if len(f) > 3 and f[3] in OFF_TEXT else ""
+                self._ask_moves(f[2] == "1", word)
+            elif f[:2] == ["W", "hold"]:
+                self._hold_moves("the player's page dropped")
+            elif f[:2] == ["W", "resume"]:
+                self._release_moves()
             elif f[0] == "R":
                 self.target = None
             elif f[0] == "L" and self.light:
@@ -517,10 +538,20 @@ class Sleigh:
                 # Klipper switches the moves off by itself when it must
                 try:
                     st = await self.kapis.query_objects(
-                        {"gcode_macro _SLEIGH": ["armed"]})
-                    if not st["gcode_macro _SLEIGH"]["armed"]:
-                        self.moves, self.target = "off", None
-                        self._tell_moves()
+                        {"gcode_macro _SLEIGH": ["armed", "moved"],
+                         "toolhead": ["estimated_print_time"]})
+                    macro = st["gcode_macro _SLEIGH"]
+                    if not macro["armed"]:
+                        still = st["toolhead"]["estimated_print_time"] - \
+                            macro["moved"]
+                        self.target = None
+                        self._set_moves("off", "Klipper disarmed them, %.0f "
+                                        "s after the last move" % still)
+                        self._tell_moves(
+                            "Off after two minutes without a move. Switch "
+                            "it on again if you like."
+                            if still > 120. else
+                            "The printer switched the moves off.")
                 except Exception:
                     pass
 
@@ -560,8 +591,9 @@ class Sleigh:
             x, y = self.at[0] + dx * k, self.at[1] + dy * k
             if not await self._gcode("_SLEIGH_MOVE X=%.2f Y=%.2f S=%.0f"
                                      % (x, y, tgt[2])):
-                self.moves, self.target = "off", None
-                self._tell_moves()
+                self.target = None
+                self._set_moves("off", "Klipper refused a move")
+                self._tell_moves("The printer switched the moves off.")
             self.at = [x, y]
             if self.target is tgt:
                 if k < 1.:
@@ -629,17 +661,47 @@ class Sleigh:
                 "preparing": "homing", "cancelled": "homing"}.get(
                 self.moves, self.moves))
 
-    def _ask_moves(self, on: bool) -> None:
+    def _set_moves(self, state: str, why: str) -> None:
+        if state != self.moves:
+            logging.info("sleigh: moves %s -> %s: %s", self.moves, state, why)
+        self.moves = state
+        if state in ("off", "cancelled") and self.hold is not None:
+            self.hold.cancel()
+            self.hold = None
+
+    def _hold_moves(self, why: str) -> None:
+        """The player's page is away: the head stands still, Klipper stays
+        ready. Back in time, it goes on; else the moves are off."""
+        if self.moves not in ("on", "preparing") or self.hold is not None:
+            return
+        self.target = None
+        logging.info("sleigh: moves on hold: %s", why)
+        self.hold = asyncio.get_running_loop().call_later(
+            GRACE, self._ask_moves, False, "away")
+
+    def _release_moves(self) -> None:
+        if self.hold is not None:
+            self.hold.cancel()
+            self.hold = None
+            logging.info("sleigh: moves go on: the same page is back")
+
+    def _ask_moves(self, on: bool, word: str = "") -> None:
         if not on:
             self.target = None
+            why = {"away": "the page was away too long",
+                   "player": "the player switched them off"}.get(
+                       word, "the game asked (%s)" % (word or "no reason"))
             if self.moves == "on":
-                self.moves = "off"
+                self._set_moves("off", why)
                 self.moves_task = asyncio.create_task(
                     self._gcode("_SLEIGH_MOVES ENABLE=0"))
             elif self.moves == "preparing":
-                self.moves = "cancelled"    # off as soon as the homing ends
+                self._set_moves("cancelled", why)   # off after the homing
+                self.off_text = OFF_TEXT.get(word, "")
                 return
-            self._tell_moves()
+            elif self.moves == "off":
+                return
+            self._tell_moves(OFF_TEXT.get(word, ""))
             return
         if self.moves in ("on", "preparing"):
             self._tell_moves()
@@ -651,7 +713,8 @@ class Sleigh:
         elif self.moves == "cancelled" or wait:
             self._tell_moves("One moment, then try again.")
         else:
-            self.moves = "preparing"
+            self.off_text = ""
+            self._set_moves("preparing", "confirmed by the player")
             self._tell_moves()
             self.moves_task = asyncio.create_task(self._moves_on())
 
@@ -663,10 +726,11 @@ class Sleigh:
             fail = plain_reason(e)
         if not fail and self.moves == "preparing" and self.state == "running":
             self.at, self.target = [0., 0.], None
-            self.moves = "on"
+            self._set_moves("on", "homed and ready")
         else:
             # refused, or no longer wanted
-            self.moves = "off"
+            fail = fail or self.off_text
+            self._set_moves("off", fail or "no longer wanted")
             await self._gcode("_SLEIGH_MOVES ENABLE=0")
         self._tell_moves(fail)
 

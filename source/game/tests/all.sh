@@ -8,6 +8,9 @@ t motion build/motion_test
 t interface $PY -I tests/iface_test.py
 t taps node tests/tap_test.mjs
 t qr $PY -I tests/qr_test.py
+t again $PY -I tests/again_test.py
+t drops $PY -I tests/drop_test.py
+t phone node tests/out_phone_test.mjs 6
 t lobby $PY -I tests/lobby_test.py
 t hosts tests/host_test.sh
 t confirm tests/confirm_test.sh

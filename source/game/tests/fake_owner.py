@@ -31,7 +31,9 @@ try:
                     a.sendall(b'S motion fail The nozzle is still warm (62 C). Try again when it is below 50.\n')
                 else:
                     a.sendall(b'S motion homing 35\n'); time.sleep(3); a.sendall(b'S motion on\n')
-            elif x == b'W motion 0':
-                a.sendall(b'S motion off\n')
+            elif x.startswith(b'W motion 0'):
+                a.sendall(b'S motion off\n' if x.endswith(b'player') else b'S motion fail Off: the phone was away for more than 10 seconds.\n')
+            elif x == b'W kill':
+                pass
 finally:
     p.terminate()

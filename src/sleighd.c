@@ -378,6 +378,10 @@ static int open_touch(void)
 		snprintf(p, sizeof p, "/dev/input/event%d", i);
 		fd = open(P(p), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
 		if (fd < 0) continue;
+#ifdef SLEIGH_TEST
+		struct stat st;                 // a FIFO stands in for the touch panel
+		if (!fstat(fd, &st) && S_ISFIFO(st.st_mode)) return fd;
+#endif
 		if (ioctl(fd, EVIOCGBIT(EV_ABS, sizeof ab), ab) >= 0 && ioctl(fd, EVIOCGBIT(EV_KEY, sizeof ke), ke) >= 0
 		    && BIT(ab, ABS_X) && BIT(ab, ABS_Y) && BIT(ke, BTN_TOUCH)) {
 			if (ioctl(fd, EVIOCGRAB, 1)) say("the touch panel could not be reserved");

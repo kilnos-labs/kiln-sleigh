@@ -85,6 +85,14 @@ void mo_event(int ev, int a, int b, uint32_t now)
         m.resting = 0; m.last_input = now;
         return;
     }
+    if (ev == EV_ALIVE) {                   // nothing of the "out" state may stay
+        m.stay = 0; m.boss = 0; m.gy = 0; m.tx = 0;
+        if (m.pat == SINK) { m.pat = -1; m.step = m.left = 0; }
+        m.gx = m.level ? m.x * 100 / m.level : 0;       // goes on from where the head is
+        m.last_input = now;
+        if (!m.resting) { m.light_to = 60; light(100); }
+        return;
+    }
     if (m.resting) return;
     switch (ev) {
     case EV_GLIDE:                          // a: -100..100, turning and strafing
@@ -104,7 +112,7 @@ void mo_event(int ev, int a, int b, uint32_t now)
     case EV_KILL: play(TICK, 100); light(90); break;
     case EV_DOOR: play(NUDGE, 80); break;
     case EV_BOSS: m.boss = a; break;
-    case EV_LEVEL: m.boss = 0; m.stay = 0; m.beep = "level"; light(100); break;
+    case EV_LEVEL: m.boss = 0; m.beep = "level"; if (!m.stay) { m.light_to = 60; light(100); } break;
     case EV_WIN: m.boss = 0; m.tx = m.gx = 0; m.gy = 0; play(DANCE, 100); m.repeat = 1; m.light_to = 100; m.last_input = now; break;
     case EV_DEAD: m.boss = 0; m.tx = 0; play(SINK, 100); m.stay = 1; m.beep = "dead"; m.light_to = 20; break;
     }

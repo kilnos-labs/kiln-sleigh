@@ -56,7 +56,10 @@ From the game:
 | `B <name>` | one-shot beeper cue |
 | `B -` | silence |
 
-| `W motion 1`, `W motion 0` | the player asks for toolhead moves, or they must stop now |
+| `W motion 1` | the player asks for toolhead moves |
+| `W motion 0 <reason>` | they must stop now: `player` switched them off, `takeover` by another page, `newpage` (reload or a new page), `away` for more than 10 s, `end` of the game |
+| `W hold` | the player's page is gone or hidden, moves are on or homing. The head stops, no `M` comes. Comes before the first `H 0` |
+| `W resume` | the same page is back, `M` may follow. No new question |
 
 To the game:
 
@@ -73,9 +76,20 @@ To the game:
 
 They are off at every start. `W motion 1` is sent only when the page of the current
 player answered the safety question, and that page has been the player for 5 s without
-a break. The page never keeps the answer. `W motion 0` is sent when the player switches
-them off, when another page becomes the player, and when the player's page is gone.
-`M` lines come only between `S motion on` and the next other `S motion` line.
+a break. The page never keeps the answer. `M` lines come only between `S motion on` and
+the next other `S motion` line, and not between `W hold` and `W resume`.
+
+A phone often loses its connection, or shows something else, for a second. The same page
+may come back within 10 s and keeps the moves. It is the same page when it sends the same
+random number, which it makes at every load and keeps in memory only (message `i`). After
+10 s, or when another page comes first, `W motion 0` is sent.
+
+When moves are off that were on, the page shows it with the reason and a button that
+opens the question again, until the player decides.
+
+The log says why the player's page was closed, for example
+`player's page closed: the browser closed it, code 1001`.
+
 Without `-ctl` the page draws the moves for show.
 
 ### Moves
@@ -166,7 +180,7 @@ from byte 4: packed data, see `src/sl_codec.c`), `P` palette, `T` state, `R` rol
 rest, `G` light (255: as it was), `W` toolhead moves, `Y` press held keys again, `Q` beeper cue. From the page: `k` key (down,
 code), `r` release all, `b` left the window, `m` mouse, `a` picture received, `v`
 visible, `s` its sound is on or off, `p` wants pictures, `o` printer screen on or off, `t` take over, `w` next
-toy, `d` toolhead moves (0, 40, 100; 1: question answered), `x` end the game.
+toy, `d` toolhead moves (0, 40, 100; 1: question answered), `x` end the game, `i` number of the page, `h` keys or fingers are still down (every 0.5 s).
 
 In printer mode no page asks for pictures, and then none are packed or sent.
 

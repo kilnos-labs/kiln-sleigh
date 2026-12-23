@@ -104,7 +104,7 @@ with tempfile.TemporaryDirectory() as h:
     b = Page(); b.pump(8.6); lines(a, .05)
     b.say(ord('t')); b.pump(.4)
     l = lines(a, .4)
-    assert 'W motion 0' in l and 'R' in l, l
+    assert 'W motion 0 takeover' in l and 'R' in l, l
     g.pump(.2); g.say(D, 100, 1); g.pump(.3)
     assert not any(x == 'W motion 1' for x in lines(a, .2)), 'only the player may ask'
     a.send(b'S motion off\n'); b.pump(5.3)
@@ -113,8 +113,10 @@ with tempfile.TemporaryDirectory() as h:
     assert b.pump(.3) == (FAIL, 255, 0, 'The nozzle is still warm (62 C). <b>Try again</b> when it is below 50.'), b.w
     b.say(D, 40, 1); b.pump(.2); a.send(b'S motion on\n'); b.pump(.3); lines(a, .1)
     b.c.close(); time.sleep(.3)
-    assert 'W motion 0' in lines(a, .5), 'player gone'
-    g.c.close(); time.sleep(17)
+    assert 'W hold' in lines(a, .5), 'player gone'
+    g.c.close(); time.sleep(11)
+    assert 'W motion 0 away' in lines(a, .3), 'gone for good'
+    time.sleep(5.7)
     assert not qr(h); time.sleep(5)
     assert qr(h), 'QR again after 20 s'
     # play with the touch screen instead

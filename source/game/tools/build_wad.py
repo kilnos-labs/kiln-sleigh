@@ -17,7 +17,17 @@ from wadlib import Wad, patch, unpatch, textures, compose, write_wad
 
 HERE = Path(__file__).resolve().parent
 LEVELS = [('E1M1', 'E1M1'), ('E1M5', 'E1M2'), ('E1M8', 'E1M8')]      # from, to
-NAMES = {'E1M1': 'JINGLE HELLS', 'E1M2': 'GIFT WRAP HELL', 'E1M8': 'ROASTING DEMONS'}
+
+
+def level_names():
+    """From src/level_names.h, which has the switch for the other names."""
+    t = (HERE.parent / 'src/level_names.h').read_text()
+    kind = re.search(r'NAMES_WITHOUT_HELL (\d)', t)[1] == '1'
+    n = {k: re.findall(r'LEVEL_NAME_%s "(.*)"' % k, t) for k in '123'}
+    return {'E1M1': n['1'][not kind].upper(), 'E1M2': n['2'][not kind].upper(), 'E1M8': n['3'][0].upper()}
+
+
+NAMES = level_names()
 STRINGS = ['STARTAN1', 'STARGR1', 'BROWN96', 'BROWN1', 'GRAY1', 'STONE3', 'GSTONE1', 'BASE2', 'METAL2', 'SHAWN2']  # get lights
 
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.1 (beta)
+
+- When the phone loses its connection or shows something else for a moment, the
+  toolhead moves go on by themselves afterwards. In 0.1.0 one second without
+  Wi-Fi switched them off for good, and the page didn't say so. Now the head
+  waits up to 10 seconds for the same page.
+- When the moves are off, the page says why and has a button to switch them on
+  again.
+- Holding the stick still no longer stops the figure.
+- The chamber light is bright again after a restart.
+- Two levels have new names: Jingle Halls and Gift Wrap Hall.
+- Every switch of the moves is in Moonraker's log with its reason.
+
 ## 0.1.0 (beta)
 
 First version.

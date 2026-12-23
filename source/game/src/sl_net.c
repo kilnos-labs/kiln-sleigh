@@ -24,13 +24,15 @@
 #define INFLIGHT 3              // frames sent and not yet confirmed
 
 typedef struct {
-    int fd, ws, sound, let_go, pic, screen, visible, need_key, closing, inflight, ping;
+    int fd, ws, sound, let_go, fresh, pic, screen, visible, need_key, closing, inflight, ping;
     uint32_t since, last_key, last_rx, last_ping;
     uint8_t in[INMAX + 1];
     size_t nin;
     uint8_t *out;
     size_t nout, sent, cap;
     size_t limit;
+    uint8_t id[8];              // random number of the page, 0: none
+    const char *why;            // of the end, for the log
     uint32_t seen;              // screen page: what it has already
 } client_t;
 
@@ -44,18 +46,20 @@ static uint8_t packed[SL_PACK_MAX + 8];
 static uint32_t build_id;
 static int state = -1, stale;
 static uint32_t player_since;
+static uint8_t gone_id[8];     // page that had the moves on and may come back
 #define STALE 8000              // ms without a key: someone else may take over
 #define SILENT 15000            // ms without any sign of life: gone
 sl_stats_t sl_stats;
 
 static void drop(int i);
+static void become(int i, int back);
 static void tell_roles(void);
 void sl_net_roles(void) { tell_roles(); }
 
 static int put(int i, const void *p, size_t n)
 {
     client_t *c = cl[i];
-    if (c->nout + n > c->limit) { c->closing = 2; return -1; }
+    if (c->nout + n > c->limit) { c->why = "too much waiting to be sent"; c->closing = 2; return -1; }
     if (c->nout + n > c->cap) {
         size_t cap = c->cap ? c->cap : 8192;
         uint8_t *q;
@@ -77,7 +81,7 @@ static void flush(int i)
         if (n < 0) {
             if (errno == EINTR) continue;
             if (errno == EAGAIN || errno == EWOULDBLOCK) return;
-            c->closing = 2; return;
+            c->why = strerror(errno); c->closing = 2; return;
         }
         c->sent += n;
     }
@@ -251,7 +255,9 @@ static void ws_open(int i, const char *req, int screen)
         cl[i]->screen = 1; cl[i]->limit = 4 * 1024 * 1024;
         return;
     }
-    if (player < 0) { player = i; stale = 0; player_since = sl_now_ms(); sl_moves_off(); }
+    // While a page may come back, wait for the number of this one.
+    if (player < 0 && sl_moves_holding()) cl[i]->fresh = 1;
+    else if (player < 0) become(i, 0);
     cl[i]->last_key = sl_now_ms();
     ws_send(i, 2, pal, sizeof pal);
     tell_roles();                          // first: it carries the number for addresses
@@ -324,13 +330,44 @@ static void tell_roles(void)
     }
 }
 
+// Page i is the player now. back: it is the one that had the moves on
+static void become(int i, int back)
+{
+    player = i; stale = 0; player_since = sl_now_ms();
+    cl[i]->last_key = sl_now_ms();
+    if (back) { sl_player_back(); sl_moves_resume(); } else sl_moves_off("newpage");
+}
+
 static void set_player(int i)
 {
     if (i == player) return;
     sl_release_all();
     player = i; stale = 0; player_since = sl_now_ms();
-    sl_moves_off();
+    sl_moves_off("takeover");
     cl[i]->last_key = sl_now_ms();
+    tell_roles();
+}
+
+// The number of a page came, or it is clear that there is none.
+static void known(int i, const uint8_t *id)
+{
+    static const uint8_t none[8];
+    client_t *c = cl[i];
+    int same = id && memcmp(id, none, 8) && sl_moves_holding() && !memcmp(id, gone_id, 8);
+    if (id) memcpy(c->id, id, 8);
+    // The same page while its old connection still looks alive: take that one's place.
+    if (id && player >= 0 && player != i && memcmp(id, none, 8) && !memcmp(id, cl[player]->id, 8)) {
+        int o = player;
+        sl_release_all();
+        player = i; c->last_key = sl_now_ms(); c->fresh = 0;
+        cl[o]->why = "replaced by the same page"; cl[o]->closing = 2;
+        tell_roles();
+        return;
+    }
+    if (!c->fresh) return;
+    c->fresh = 0;
+    if (player >= 0) return;
+    become(i, same);
     tell_roles();
 }
 
@@ -338,11 +375,18 @@ static void message(int i, const uint8_t *m, size_t n)
 {
     client_t *c = cl[i];
     if (!n || (c->screen && m[0] != 'a' && m[0] != 'v')) return;
+    if (m[0] == 'i') { if (n >= 9) known(i, m + 1); return; }
+    if (c->fresh) known(i, NULL);
     switch (m[0]) {
     case 'k':                                   // key: down, code
         if (n < 3) break;
         if (player < 0) set_player(i);
         if (i == player) { sl_key(m[1] != 0, m[2]); c->last_key = sl_now_ms(); if (stale) { stale = 0; tell_roles(); } }
+        break;
+    case 'h':                                   // keys or fingers are still down over there
+        if (i != player || !sl_held()) break;
+        c->last_key = sl_now_ms(); sl_still_held();
+        if (stale) { stale = 0; tell_roles(); }
         break;
     case 'r': if (i == player) sl_release_all(); break;
     case 'b': if (i == player) { sl_release_all(); sl_player_away(); } break;
@@ -353,7 +397,11 @@ static void message(int i, const uint8_t *m, size_t n)
         if (n < 2) break;
         if (m[1] && !c->visible) c->need_key = 1;
         c->visible = m[1]; c->inflight = 0;
-        if (!m[1] && i == player) { sl_release_all(); sl_player_away(); }
+        if (i != player) break;
+        // The phone shows something else for a moment: the same rule as for a gap in
+        // the connection, 10 s.
+        if (!m[1]) { sl_release_all(); sl_player_away(); sl_moves_hold(); }
+        else if (sl_moves_holding()) { sl_player_back(); sl_moves_resume(); }
         break;
     case 'p':                                   // this page shows the picture itself
         if (n < 2) break;
@@ -381,15 +429,19 @@ static void ws_input(int i)
         uint8_t *p = c->in + at;
         size_t len = p[1] & 127, h = 2, k;
         int op = p[0] & 15;
-        if (!(p[1] & 128) || !(p[0] & 128) || len == 127) { c->closing = 2; return; }
+        if (!(p[1] & 128) || !(p[0] & 128) || len == 127) { c->why = "bad message"; c->closing = 2; return; }
         if (len == 126) {
             if (c->nin - at < 4) break;
             len = p[2] << 8 | p[3]; h = 4;
         }
-        if (len > INMAX - 16) { c->closing = 2; return; }
+        if (len > INMAX - 16) { c->why = "message too long"; c->closing = 2; return; }
         if (c->nin - at < h + 4 + len) break;
         for (k = 0; k < len; k++) p[h + 4 + k] ^= p[h + (k & 3)];
-        if (op == 8) { c->closing = 2; return; }
+        if (op == 8) {
+            static char t[60];
+            snprintf(t, sizeof t, "the browser closed it, code %d", len >= 2 ? p[h + 4] << 8 | p[h + 5] : 0);
+            c->why = t; c->closing = 2; return;
+        }
         if (op == 9) ws_send(i, 10, p + h + 4, len > 125 ? 125 : len);
         if (op == 1 || op == 2) message(i, p + h + 4, len);
         if (c->closing) return;
@@ -403,8 +455,8 @@ static void input(int i)
 {
     client_t *c = cl[i];
     ssize_t n = recv(c->fd, c->in + c->nin, INMAX - c->nin, MSG_DONTWAIT);
-    if (n == 0) { c->closing = 2; return; }
-    if (n < 0) { if (errno != EAGAIN && errno != EINTR) c->closing = 2; return; }
+    if (n == 0) { c->why = "the other side hung up"; c->closing = 2; return; }
+    if (n < 0) { if (errno != EAGAIN && errno != EINTR) { c->why = strerror(errno); c->closing = 2; } return; }
     c->last_rx = sl_now_ms();
     if (c->let_go) { c->let_go = 0; if (c->ws) ws_send(i, 2, "Y", 1); }   // back again: press what is still held
     c->nin += n; c->in[c->nin] = 0;
@@ -416,11 +468,13 @@ static void input(int i)
 static void drop(int i)
 {
     int ws = cl[i]->ws;
-    close(cl[i]->fd); free(cl[i]->out); free(cl[i]); cl[i] = NULL;
     if (i == player) {
+        fprintf(stderr, "player's page closed: %s\n", cl[i]->why ? cl[i]->why : "end");
+        memcpy(gone_id, cl[i]->id, 8);
         player = -1;
-        sl_release_all(); sl_player_away(); sl_moves_off();
+        sl_release_all(); sl_player_away(); sl_moves_hold();
     }
+    close(cl[i]->fd); free(cl[i]->out); free(cl[i]); cl[i] = NULL;
     if (ws) tell_roles();
 }
 
@@ -462,8 +516,9 @@ void sl_net_poll(int timeout)
         if (p[k].revents & (POLLIN | POLLHUP | POLLERR)) input(i);
         if (cl[i]->nout && cl[i]->closing != 2) flush(i);
         if (!cl[i]->ws && now - cl[i]->since > 20000) cl[i]->closing = 2;
+        if (cl[i]->fresh && now - cl[i]->since > 1500) known(i, NULL);
         if (cl[i]->ws && now - cl[i]->last_ping > (i == player && sl_held() ? 700u : 5000u)) {          // a phone that is gone says nothing
-            if (now - cl[i]->last_rx > SILENT) cl[i]->closing = 2;
+            if (now - cl[i]->last_rx > SILENT) { cl[i]->why = "no answer for 15 s"; cl[i]->closing = 2; }
             else { cl[i]->last_ping = now; ws_send(i, 9, "", 0); }
         }
         if (cl[i]->closing == 2) drop(i);

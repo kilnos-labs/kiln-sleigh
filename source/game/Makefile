@@ -24,7 +24,7 @@ OBJ = $(EXTRA) $(ENGINE:%=$(B)/o/%.o) $(OURS:%=$(B)/o/%.o)
 all: $(B)/sleigh
 $(B)/sleigh: $(OBJ)
 	$(CC) $(CFLAGS) -Wl,--gc-sections -o $@ $(OBJ) -lm
-$(B)/engine/.stamp: patches/series $(wildcard patches/*.patch)
+$(B)/engine/.stamp: patches/series $(wildcard patches/*.patch) src/level_names.h
 	rm -rf $(B)/engine && mkdir -p $(B)/engine $(B)/o
 	cp $(UPSTREAM)/*.[ch] $(B)/engine/
 	set -e; while read p; do [ -z "$$p" ] || patch -s -p1 -d $(B)/engine < patches/$$p; done < patches/series

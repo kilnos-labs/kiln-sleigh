@@ -1,0 +1,23 @@
+diff --git a/d_englsh.h b/d_englsh.h
+index 511fe41..ddac038 100644
+--- a/d_englsh.h
++++ b/d_englsh.h
+@@ -136,14 +136,15 @@
+ //
+ #define HUSTR_MSGU	"[Message unsent]"
+ 
+-#define HUSTR_E1M1	"1: Jingle Hells"
+-#define HUSTR_E1M2	"2: Gift Wrap Hell"
++#include "level_names.h"
++#define HUSTR_E1M1	"1: " LEVEL_NAME_1
++#define HUSTR_E1M2	"2: " LEVEL_NAME_2
+ #define HUSTR_E1M3	"E1M3: Toxin Refinery"
+ #define HUSTR_E1M4	"E1M4: Command Control"
+ #define HUSTR_E1M5	"E1M5: Phobos Lab"
+ #define HUSTR_E1M6	"E1M6: Central Processing"
+ #define HUSTR_E1M7	"E1M7: Computer Station"
+-#define HUSTR_E1M8	"3: Roasting Demons"
++#define HUSTR_E1M8	"3: " LEVEL_NAME_3
+ #define HUSTR_E1M9	"E1M9: Military Base"
+ 
+ #define HUSTR_E2M1	"E2M1: Deimos Anomaly"

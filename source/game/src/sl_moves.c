@@ -11,7 +11,10 @@
 enum { NA, OFF, HOMING, ON, FAIL };
 #define SETTLE 5000                        // ms the page must have been the player
 
-static int st = NA, pct = 255, level = 100, asked;
+#define GRACE 10000                        // ms in which the same page may come back
+
+static int st = NA, pct = 255, level = 100, asked, hold;
+static uint32_t hold_at;
 static char why[124];
 
 static void tell(int one)                  // one: a page, or -1 for all
@@ -23,7 +26,7 @@ static void tell(int one)                  // one: a page, or -1 for all
 }
 void sl_moves_tell(int client) { tell(client); }
 
-static void apply(void) { mo_level(sl_ctl_fd() < 0 || st == ON ? level : 0); }
+static void apply(void) { mo_level(!hold && (sl_ctl_fd() < 0 || st == ON) ? level : 0); }
 
 void sl_moves_start(void) { if (sl_ctl_fd() >= 0) level = 0; apply(); }
 
@@ -42,16 +45,43 @@ void sl_moves_line(const char *s)
         *w = 0;
         if (!why[0]) strcpy(why, "It did not work.");
     } else st = NA;
+    if (st != ON && st != HOMING) hold = 0;
     if (st != HOMING && st != ON) { asked = 0; level = sl_ctl_fd() >= 0 ? 0 : level; }
     apply(); tell(-1);
 }
 
 // New player, player gone, end: whatever was agreed before is over.
-void sl_moves_off(void)
+void sl_moves_off(const char *reason)
 {
+    char l[40];
     if (sl_ctl_fd() < 0) return;
-    if (asked || st == ON || st == HOMING) sl_ctl_line("W motion 0\n");
-    asked = 0; level = 0;
+    if (asked || st == ON || st == HOMING) { snprintf(l, sizeof l, "W motion 0 %s\n", reason); sl_ctl_line(l); }
+    asked = hold = 0; level = 0;
+    apply(); tell(-1);
+}
+
+// The player's page is gone. A phone often loses its connection for a second: the head
+// stops now, and the same page may go on without a new question.
+// -> 1 when that is so
+int sl_moves_hold(void)
+{
+    if (hold) return 1;                    // hidden first, then the connection: one gap
+    if (sl_ctl_fd() < 0 || !level || (st != ON && st != HOMING && !asked)) { sl_moves_off("away"); return 0; }
+    hold = 1; hold_at = sl_now_ms();
+    sl_ctl_line("W hold\n");
+    apply();
+    return 1;
+}
+int sl_moves_holding(void)
+{
+    if (hold && sl_now_ms() - hold_at > GRACE) sl_moves_off("away");
+    return hold;
+}
+void sl_moves_resume(void)
+{
+    if (!hold) return;
+    hold = 0;
+    sl_ctl_line("W resume\n");
     apply(); tell(-1);
 }
 
@@ -60,8 +90,8 @@ void sl_moves_ask(int client, int want, int confirmed, uint32_t ms)
 {
     if (sl_ctl_fd() < 0 || st == NA) return;
     want = want > 40 ? 100 : want > 0 ? 40 : 0;
-    if (!want) { sl_moves_off(); return; }
-    if (st == ON || asked) { level = want; apply(); tell(-1); return; }
+    if (!want) { sl_moves_off("player"); return; }
+    if (st == ON || st == HOMING || asked) { level = want; apply(); tell(-1); return; }
     if (!confirmed) return;                // nothing moves without the question
     if (ms < SETTLE) { strcpy(why, "Please wait a few seconds and try again."); tell(client); why[0] = 0; return; }
     why[0] = 0; asked = 1; level = want;

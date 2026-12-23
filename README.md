@@ -99,7 +99,10 @@ Moves are off at the start of every game.
 
 The toolhead does not move unless the player switches it on, on the game's
 page ("Toolhead moves": Off, Gentle or Full). It is off at the start of every
-game, and again when another phone takes over or the last page is closed.
+game, and again when another phone takes over, when the page is opened anew, or
+when the phone is away for more than 10 seconds. If the phone only loses its
+connection for a moment, the head stands still and goes on when the same page is
+back, without a new question.
 
 - Take the print off the plate, close the door and keep your hands out while
   it is on. The AD5X has no door switch the plugin could check, so this is up
@@ -139,6 +142,8 @@ of your last print, is not loaded again; Kiln's print start makes a new one.
 
 ## Good to know
 
+- Playing on a phone? Level 2 is harder with touch controls. Start with
+  **Silent Night**, the easiest setting, and save often.
 - You can also play on the phone alone (**Play here**), or with the printer's
   touch screen as a simple gamepad.
 - The printer's beeper and the chamber light join in. The start page
@@ -159,6 +164,9 @@ of your last print, is not loaded again; Kiln's print start makes a new one.
   the screen awake may not work there.
 
 If something breaks, please tell me what you did and which phone you use.
+Two logs help me: `moonraker.log` (lines with `sleigh:`) and the game's own,
+`/run/sleigh/game.log`. Copy the second one before you start the next game or
+restart the printer, because it starts anew then.
 
 ## Save the page on your phone
 

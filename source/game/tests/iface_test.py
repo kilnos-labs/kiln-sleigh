@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
-PORT = '18496'
+PORT = os.environ.get('PORT', '18496')
 EV = struct.Struct('@llHHi')
 
 

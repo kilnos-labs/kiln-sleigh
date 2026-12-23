@@ -18,6 +18,17 @@ button{font:inherit;color:inherit;touch-action:none}
 #who{color:var(--dim);font-size:14px}
 #keys{position:absolute;left:0;right:0;bottom:4px;margin:0;text-align:center;color:var(--dim);font-size:13px;padding:0 8px}
 #keys b{color:var(--ink)}
+#lost{position:absolute;z-index:8;left:50%;transform:translateX(-50%);bottom:100px;width:min(330px,94vw);background:#3a2a08;border:1px solid var(--gold);border-radius:12px;padding:10px 12px;font-size:14px;text-align:center;display:flex;flex-direction:column;gap:6px}
+#lost button{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:4px 8px;touch-action:manipulation}
+#lost #lost-on{background:var(--gold);color:#111;font-weight:700;border:0}
+/* in the free middle of the controller */
+body.touch #lost{bottom:auto;top:150px;width:min(300px,90vw)}
+body.touch.pic #lost{top:70px}
+@media (orientation:landscape){
+ body.touch #lost,body.touch.pic #lost{top:56px;left:200px;right:284px;width:auto;max-width:330px;margin:auto;transform:none}
+ body.touch.menu #lost,body.touch.pic.menu #lost{left:12px;right:324px;top:88px}
+}
+@media (orientation:landscape) and (max-width:720px){body.touch #lost{font-size:12.5px;padding:6px;gap:4px}#lost button{min-height:34px}}
 /* controller */
 #pad,#nav{position:absolute;inset:0;z-index:4}
 #pad{pointer-events:none}

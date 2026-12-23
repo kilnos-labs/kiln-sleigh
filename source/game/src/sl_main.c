@@ -79,6 +79,8 @@ static uint8_t held[256];
 static int mdx, mbtn, mchg, mclick;
 static uint32_t tic = 1, down_at[256];     // when the game got each press
 
+static int away_menu;                      // the open menu is ours, not the player's
+
 static void push(int down, uint8_t key) { if (qw - qr < 256) q[qw++ & 255] = down << 8 | key; }
 
 void sl_key(int down, uint8_t key)
@@ -90,10 +92,13 @@ void sl_key(int down, uint8_t key)
         key = enter;
     }
     if (!down && !held[key]) return;
+    away_menu = 0;                         // someone uses the menu
     last_input = sl_now_ms();
     held[key] = down;
     push(down, key);
 }
+void sl_still_held(void) { last_input = sl_now_ms(); }    // a finger that does not move
+
 int sl_held(void)
 {
     int i;
@@ -109,7 +114,13 @@ void sl_release_all(void)
 // The player left or switched tabs: open the menu, which pauses the game.
 void sl_player_away(void)
 {
-    if (gamestate == GS_LEVEL && !menuactive && !demoplayback) { push(1, KEY_ESCAPE); push(0, KEY_ESCAPE); }
+    if (gamestate == GS_LEVEL && !menuactive && !demoplayback) { push(1, KEY_ESCAPE); push(0, KEY_ESCAPE); away_menu = 1; }
+}
+// The same page again after a short gap: play goes on as if nothing happened.
+void sl_player_back(void)
+{
+    if (away_menu && gamestate == GS_LEVEL && menuactive) { push(1, KEY_ESCAPE); push(0, KEY_ESCAPE); }
+    away_menu = 0;
 }
 // Touch: one button walks through the weapons the player has.
 void sl_next_weapon(void)
@@ -163,11 +174,13 @@ void M_SaveDefaults(void);
 static void die(void)
 {
     M_SaveDefaults();
+    sl_moves_off("end");
     sl_ctl_line("R\nL -\nB -\n");
     sl_net_shutdown();
     exit(0);
 }
 void sl_quit(void) { stop = 1; }
+
 
 
 
@@ -202,7 +215,7 @@ static void director(void)
 {
     static uint32_t beat, sample;
     static angle_t angle;
-    static int resting = 1;
+    static int resting = 1, out;
     uint32_t now = sl_now_ms();
     int playing = gamestate == GS_LEVEL && !menuactive && !paused && (sl_net_clients() || sl_touch_fd() >= 0);
     int finale = gamestate == GS_FINALE && !menuactive;
@@ -211,6 +224,13 @@ static void director(void)
 
     if (!playing && !finale && !resting) { resting = 1; mo_event(EV_REST, 0, 0, now); }
     if ((playing || finale) && resting) { resting = 0; mo_event(EV_WAKE, 0, 0, now); }
+    // Out or back is read from the player, so it does not matter how he came back:
+    // restart, loaded game, new game or next level.
+    if (gamestate == GS_LEVEL && players[consoleplayer].mo) {
+        int o2 = players[consoleplayer].playerstate != PST_LIVE;
+        if (out && !o2) mo_event(EV_ALIVE, 0, 0, now);
+        out = o2;
+    }
     if (now - sample >= 100 && playing && players[consoleplayer].mo) {
         mobj_t *m = players[consoleplayer].mo;
         int turn = (int32_t)(m->angle - angle) / (int)(ANG90 / 160);       // 90 degrees = 160
@@ -251,6 +271,7 @@ static void director(void)
         snprintf(l, sizeof l, "H %d %u\n", sl_net_clients(), (now - last_input) / 1000);
         sl_ctl_line(l);
     }
+    sl_moves_holding();
     beeper_song(now);
     if (sl_ctl_poll()) stop = 1;
 }

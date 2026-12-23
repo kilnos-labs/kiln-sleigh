@@ -5,7 +5,8 @@
 #include <stdint.h>
 
 enum { EV_FIRE, EV_HURT, EV_EXPLODE, EV_PICKUP, EV_KILL, EV_DOOR, EV_BOSS,
-       EV_LEVEL, EV_WIN, EV_DEAD, EV_GLIDE, EV_REST, EV_WAKE };
+       EV_LEVEL, EV_WIN, EV_DEAD, EV_GLIDE, EV_REST, EV_WAKE,
+       EV_ALIVE };          // the player is back, by whatever way
 
 // Coordinates are millimetres from the middle of the bed.
 #define MO_BOX   60         // half the side of the allowed square

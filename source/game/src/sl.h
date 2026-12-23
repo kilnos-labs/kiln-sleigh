@@ -42,8 +42,10 @@ extern char sl_song[9];
 // sl_main.c
 void sl_key(int down, uint8_t key);
 void sl_release_all(void);
+void sl_still_held(void);
 int  sl_held(void);                        // any key down?
 void sl_player_away(void);
+void sl_player_back(void);
 void sl_next_weapon(void);
 void sl_mouse(int dx, int buttons);
 uint32_t sl_now_ms(void);                  // wall clock, never paused
@@ -98,7 +100,10 @@ void sl_quit(void);                        // clean end, exit code 0
 void sl_moves_start(void);
 void sl_moves_tell(int client);
 void sl_moves_line(const char *s);
-void sl_moves_off(void);
+void sl_moves_off(const char *reason);     // player takeover newpage away end
+int  sl_moves_hold(void);
+int  sl_moves_holding(void);
+void sl_moves_resume(void);
 void sl_moves_ask(int client, int want, int confirmed, uint32_t ms);
 void sl_net_to(int client, const void *msg, size_t len);
 

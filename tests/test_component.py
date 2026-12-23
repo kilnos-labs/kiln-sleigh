@@ -9,6 +9,7 @@ usage: python3 tests/test_component.py
 import asyncio
 import importlib.util
 import json
+import logging
 import os
 import shutil
 import signal
@@ -165,11 +166,13 @@ menu_test()
 class Kapis:
     def __init__(self):
         self.scripts, self.st, self.cb = [], dict(READY), None
-        self.fail, self.why = "", "no"
+        self.fail, self.why, self.armed = "", "no", 1
+        self.still = self.slow = 0.
 
     async def query_objects(self, objs, default=None):
         st = dict(self.st)
-        st["gcode_macro _SLEIGH"] = {"armed": 1}
+        st["gcode_macro _SLEIGH"] = {"armed": self.armed, "moved": 100.}
+        st["toolhead"] = {"estimated_print_time": 100. + self.still}
         return {k: st.get(k, {}) for k in objs}
 
     async def subscribe_objects(self, objs, cb=None, default=None):
@@ -178,7 +181,7 @@ class Kapis:
 
     async def run_gcode(self, script, default=None):
         self.scripts.append(script)
-        await asyncio.sleep(.002)
+        await asyncio.sleep(self.slow if "ENABLE=1" in script else .002)
         if self.fail and self.fail in script:
             raise RuntimeError(self.why)
         return "ok"
@@ -271,6 +274,11 @@ def setup(R):
         shutil.copy(REAL, p + "/bin/sleigh")
         shutil.copy(os.path.join(PLUGIN, "data", "sleigh.wad"), p + "/data/")
         shutil.copytree(os.path.join(PLUGIN, "web"), p + "/web")
+        # a touch panel nobody touches: with one, as on the printer, the game
+        # goes on for a while without a page
+        os.mkfifo(R + "/dev/input/event0")
+        global TOUCH
+        TOUCH = os.open(R + "/dev/input/event0", os.O_RDWR)
     else:
         with open(R + "/mode", "w") as f:
             f.write("play")
@@ -399,17 +407,110 @@ async def main(R):
     await wait(lambda: c.moves == "on", 3)
     check("moves on", sent[-1] == "g S motion on" and
           "_SLEIGH_MOVES ENABLE=1 CONFIRM=1" in k.scripts)
+    # The page's connection drops, in tenths of the time here: gaps of 1 s
+    # and 9 s, and one where the game never says that it is over
+    logged = []
+    grab = logging.Handler()
+    grab.emit = lambda rec: logged.append(rec.getMessage())
+    logging.getLogger().addHandler(grab)
+    logging.getLogger().setLevel(logging.INFO)
+    grace, sl.GRACE = sl.GRACE, 1.
+    check("the helper's own limit is 12 s, the game's 10", grace == 12.)
+
+    async def on():
+        c.asked, c.clients = -9., 1
+        c._on_game("W motion 1")
+        return await wait(lambda: c.moves == "on", 3)
+
+    def homings():
+        return k.scripts.count("_SLEIGH_MOVES ENABLE=1 CONFIRM=1")
+    for gap in (.1, .9):
+        n, sent[:], at = homings(), [], len(k.scripts)
+        c._on_game("W hold")
+        c._on_game("M 50 50 200 200")
+        check("gap %.0f s: no move meanwhile" % (gap * 10), c.target is None)
+        await asyncio.sleep(gap)
+        c._on_game("W resume")
+        await asyncio.sleep(.3)
+        check("gap %.0f s: moves kept, no second homing" % (gap * 10),
+              c.moves == "on" and homings() == n and not sent and
+              "_SLEIGH_MOVES ENABLE=0" not in k.scripts[at:], sent)
+    c._on_game("W hold")
+    await asyncio.sleep(1.1)
+    c._on_game("W resume")
+    check("no word after the hold: off with the reason, too late to resume",
+          c.moves == "off" and sent == ["g S motion fail " +
+                                        sl.OFF_TEXT["away"]], sent)
+    check("no word after the hold: Klipper is told", await wait(
+        lambda: k.scripts[-1] == "_SLEIGH_MOVES ENABLE=0", 2))
+    check("a new confirmation homes again", await on() and homings() == n + 1)
     c._on_game("H 0 1")
-    check("the last page is gone: moves off", c.moves == "off")
+    await asyncio.sleep(1.1)
+    check("no page and no word from the game: off after the same time",
+          c.moves == "off")
+    for word, text in (("away", "10 seconds"),
+                       ("takeover", "another device"), ("newpage", "anew"),
+                       ("player", ""), ("rm", "")):
+        await on()
+        sent.clear()
+        if word in ("takeover", "away"):
+            c._on_game("W hold")
+        c._on_game("W motion 0 " + word)
+        check("%s: off at once" % word, c.moves == "off" and c.hold is None and
+              len(sent) == 1 and (text in sent[0] if text else
+                                  sent[0] == "g S motion off"), sent)
     c.asked, c.clients = -9., 1
+    k.slow = .5
     c._on_game("W motion 1")
-    await wait(lambda: c.moves == "on", 3)
+    c._on_game("W hold")
+    await asyncio.sleep(.2)
+    c._on_game("W resume")
+    check("a short gap during the homing", await wait(
+        lambda: c.moves == "on", 3))
+    c._on_game("W motion 0 player")
+    await asyncio.sleep(.1)
+    k.slow = 1.5
+    c.asked = -9.
+    sent.clear()
+    c._on_game("W motion 1")
+    c._on_game("W hold")
+    await wait(lambda: c.moves == "off", 4)
+    check("too long a gap during the homing: never on", sent[-1] ==
+          "g S motion fail " + sl.OFF_TEXT["away"] and
+          "g S motion on" not in sent, sent)
+    k.slow = 0
+    text = "\n".join(logged)
+    check("moonraker.log has every switch with its reason", all(
+        x in text for x in (
+            "moves off -> preparing: confirmed by the player",
+            "moves preparing -> on: homed and ready",
+            "moves on hold: the player's page dropped", "moves go on: the same page is back",
+            "moves on -> off: the page was away too long",
+            "moves on -> off: the game asked (takeover)",
+            "moves on -> off: the player switched them off")), text)
+    logging.getLogger().removeHandler(grab)
+    sl.GRACE = grace
+    await on()
     if not REAL:
         t, n = time.time(), len(k.scripts)
         await asyncio.sleep(1.5)
         mv = [s for s in k.scripts[n:] if s.startswith("_SLEIGH_MOVE ")]
         rate = len(mv) / (time.time() - t)
         check("moves arrive, at most 10 a second", 2 < rate <= 10.5, rate)
+    # Klipper switches moves off by itself: the page gets Off and the reason
+    sl.KEEP_EVERY = .2
+    keeper = asyncio.create_task(c._keeper())
+    for ago, text in ((130., "two minutes"), (0., "The printer switched")):
+        c.moves, c.target, k.armed = "on", None, 0
+        k.still = ago
+        await wait(lambda: c.moves == "off", 3)
+        check("moves switched off by Klipper: %s" % text,
+              c.moves == "off" and sent[-1].startswith("g S motion fail ")
+              and text in sent[-1] and len(sent[-1]) < 137, sent[-1])
+        k.armed = 1
+    keeper.cancel()
+    sl.KEEP_EVERY = 20.
+    c.moves = "on"
     # directly: the messages a game may send, and rubbish
     k.scripts.clear()
     for line in ("M 60 60 200 200", "L 40", "B hurt", "M nan 1 2", "M", "",
@@ -472,6 +573,8 @@ async def main(R):
 
     if REAL:
         check("real game: start", await start())
+        if os.environ.get("SLEIGH_GAPS"):
+            await real_gaps(c, k)
         await real_game(c, k)
         c._end("test")
         await over("real game", "test")
@@ -504,13 +607,15 @@ async def main(R):
 
 class Page:
     """A phone's page: the game's WebSocket, only what the test needs"""
-    async def open(self):
+    async def open(self, ident=None):
         self.r, self.w = await asyncio.open_connection("127.0.0.1", PORT)
         self.w.write(b"GET /ws HTTP/1.1\r\nHost: x\r\nSec-WebSocket-Key: "
                      b"MTIzNDU2Nzg5MDEyMzQ1Ng==\r\n\r\n")
         await self.r.readuntil(b"\r\n\r\n")
         self.moves = None
         self.task = asyncio.create_task(self.read())
+        if ident:
+            self.say(105, *ident)       # the page's random number
         return self
 
     async def read(self):
@@ -565,7 +670,7 @@ async def real_game(c, k):
     k.scripts.clear()
     pg = await Page().open()
     check("real game: the page hears that moves are off", await wait(
-        lambda: pg.moves is not None and pg.moves[0] == 1, 5), pg.moves)
+        lambda: pg.moves is not None and pg.moves[0] in (1, 4), 5), pg.moves)
     pg.say(100, 100, 1)
     await asyncio.sleep(.6)
     check("real game: no moves in the first five seconds", c.moves == "off"
@@ -610,6 +715,75 @@ async def real_game(c, k):
     check("real game: page gone, moves off", await wait(
         lambda: c.moves == "off", 20) and
         await wait(lambda: "_SLEIGH_MOVES ENABLE=0" in k.scripts, 2))
+
+
+async def real_gaps(c, k):
+    """The phone's connection drops, in real time, with the real game"""
+    n = 0
+
+    async def armed():
+        nonlocal n
+        n += 1
+        me = [n] * 8
+        c.asked = -9.
+        pg = await Page().open(me)
+        await asyncio.sleep(5.6)
+        if c.clients > 1 or not pg.moves:
+            await asyncio.sleep(1)
+        pg.say(100, 100, 1)
+        ok = await wait(lambda: c.moves == "on" and pg.moves[0] == 3, 5)
+        check("real gaps: moves on (page %d)" % n, ok, (c.moves, pg.moves))
+        k.scripts.clear()
+        return me, pg
+    in_level = False
+
+    async def play(pg):
+        """A new game the first time, out of the menu later"""
+        nonlocal in_level
+        await pg.key(27)
+        for _ in range(0 if in_level else 3):
+            await pg.key(13)
+        in_level = True
+
+    async def turns(pg):
+        k.scripts.clear()
+        pg.say(107, 1, 0xac)
+        ok = await wait(lambda: len([s for s in k.scripts if s.startswith(
+            "_SLEIGH_MOVE ")]) > 3, 6)
+        pg.say(107, 0, 0xac)
+        return ok
+    for gap, kept in ((1, True), (9, True), (11, False)):
+        me, pg = await armed()
+        await play(pg)
+        check("real gap of %d s: the head moves before it" % gap,
+              await turns(pg))
+        pg.w.close()
+        await asyncio.sleep(gap)
+        pg = await Page().open(me)
+        await asyncio.sleep(1.5)
+        homed = "_SLEIGH_MOVES ENABLE=1 CONFIRM=1" in k.scripts
+        check("real gap of %d s: moves %s" % (gap, "kept, no homing" if kept
+              else "off, the page knows why"),
+              (c.moves == "on" and pg.moves[0] == 3 and not homed) if kept
+              else (c.moves == "off" and "10 seconds" in pg.moves[1]),
+              (c.moves, pg.moves, homed))
+        if kept:
+            # as a player: no menu, no key but the stick
+            check("real gap of %d s: the head goes on by itself" % gap,
+                  await turns(pg), k.scripts[-5:])
+            pg.say(100, 0, 0)
+            check("real gap of %d s: switched off by the player" % gap,
+                  await wait(lambda: c.moves == "off", 3))
+        pg.w.close()
+        await asyncio.sleep(1)
+    me, pg = await armed()
+    pg.w.close()
+    await asyncio.sleep(1)
+    pg = await Page().open([99] * 8)
+    check("real reload in the gap: off", await wait(
+        lambda: c.moves == "off", 11.), c.moves)
+    pg.w.close()
+    await asyncio.sleep(1)
 
 
 async def refused_running(c):

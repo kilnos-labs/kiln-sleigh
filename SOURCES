@@ -2,12 +2,12 @@ Compiled files in this plugin and what they are built from. All of the
 source is in this repository.
 
 bin/sleigh: the game
-  source: source/game (commit 8621541dcae250bcbbda0a3245da8d39b726a872), its patches/ on
+  source: source/game (commit 651c55d01eeba59c36a3c429c2523eb6e05a8b2d), its patches/ on
           source/upstream/doomgeneric (https://github.com/ozkl/doomgeneric,
           commit e257a09527062bfb986b6e5e0780839b6cbd5b71, unchanged)
   options: -O2, see source/game/Makefile
   licence: GPL-2.0 (LICENSE)
-  sha256: 6e7b88eb250d9a04c749b8318152d38c1f45bf7474976871f5d353682f818995
+  sha256: aecf7ebde4b618b5755b4cddb51990691019a793002c6e3fadcf937e585d7652
 root/sleighd: the root helper
   source: src/sleighd.c
   options: -std=gnu11 -Os
@@ -22,4 +22,4 @@ data/sleigh.wad: levels, pictures, sounds and music (data, not a program)
           changed by source/game/tools/build_wad.py
   licence: BSD style (web/freedoom-copying.txt, web/freedoom-credits.txt)
   build: tools/build_data.sh
-  sha256: b184fc8c6ad8c051d5b848b84cb932496adaa577e945dfca6a665143d3bfe867
+  sha256: ca9c6f8f609d5830e6bd8b1c31b8515b879d8cc1d818c98710141f0e8f0d6f44

@@ -40,11 +40,16 @@ const send = (...b) => { if (ws && ws.readyState === 1) ws.send(new Uint8Array(b
 const code = (s) => s.charCodeAt(0);
 const text = (b, i) => { let s = ''; for (; i < b.length && b[i]; i++) s += String.fromCharCode(b[i]); return s; };
 
+// Says that a new connection comes from this very page, after a short gap. In memory
+// only: a reload is a new page.
+const pageId = crypto.getRandomValues(new Uint8Array(8));
+let gaps = 0;
+const closes = window.closes = [];
 function connect() {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + location.pathname.replace(/[^/]*$/, '') + 'ws');
   ws.binaryType = 'arraybuffer';
-  ws.onopen = () => { note(''); saidSound = -1; Sound.pause(document.hidden); send(code('p'), opt.pic && $('welcome').hidden ? 1 : 0); told = false; if (document.hidden) send(code('v'), 0); };
-  ws.onclose = () => { me = false; moves.st = 0; showMoves(); note('Connection lost. Trying again...'); Sound.pause(true); setTimeout(connect, 1500); };
+  ws.onopen = () => { send(code('i'), ...pageId); note(''); saidSound = -1; Sound.pause(document.hidden); send(code('p'), opt.pic && $('welcome').hidden ? 1 : 0); told = false; if (document.hidden) send(code('v'), 0); };
+  ws.onclose = (e) => { window.lastClose = e.code + ' ' + e.reason + ' ' + e.wasClean; closes.push(window.lastClose); me = false; moves.st = 0; showMoves(); note('Connection lost. Trying again...'); Sound.pause(true); setTimeout(connect, gaps++ ? 1500 : 200); };
   ws.onmessage = (e) => {
     const b = new Uint8Array(e.data);
     switch (String.fromCharCode(b[0])) {
@@ -72,6 +77,7 @@ function connect() {
         if (build && id !== build) { location.reload(); return; }
         build = id; Sound.build = id >>> 0;
         if (!!b[1] !== me) meSince = Date.now();
+        gaps = 0;
         me = !!b[1]; someone = !!b[2]; count = b[3]; screenOk = b[8] & 1; screenOn = b[8] >> 1 & 1; if (b[9] !== 255) state = b[9]; free = !!b[10]; allowed = b[11]; if (!screenOk) { $('w-ctl').hidden = true; } onState(); roles();
         break;
       }
@@ -79,8 +85,9 @@ function connect() {
       case 'W': {
         const was = moves.st;
         Object.assign(moves, { st: b[1], pct: b[2], level: b[3], ctl: b[4], why: text(b, 5) });
+        if (moves.st === 3 && moves.level) { lastLevel = moves.level; want(true); }
         layout();
-        if ($('welcome').hidden && $('set').hidden && was !== moves.st) { if (moves.st === 3) note('The toolhead moves now'); else if (moves.why) note(moves.why); }
+        if ($('welcome').hidden && $('set').hidden && was !== moves.st) { if (moves.st === 3) note('The toolhead moves now'); else if (moves.why && !wanted) note(moves.why); }
         break;
       }
       case 'Y': for (const [k, v] of down) if (v > 0) send(code('k'), 1, k); break;   // the game let go while we were away
@@ -122,7 +129,9 @@ function buzz(p) { if (opt.buzz && canBuzz && me) navigator.vibrate(p); }
 // Off for every new page. The answer to the safety question is never kept: it goes
 // to the game once, and the game asks the printer.
 const moves = { st: 0, pct: 255, level: 0, ctl: 0, why: '' };          // st: 0 not there, 1 off, 2 homing, 3 on, 4 failed
-let meSince = 0, asking = 0;
+let meSince = 0, asking = 0, lastLevel = 40, wanted = false;           // wanted: this page had them on and did not switch them off
+try { wanted = sessionStorage.getItem('sleigh-moves') === '1'; } catch (e) { /* private window */ }
+function want(v) { wanted = v; try { sessionStorage.setItem('sleigh-moves', v ? '1' : '0'); } catch (e) { /* private window */ } }
 for (const box of document.querySelectorAll('.moves')) {
   const seg = document.createElement('div'), line = document.createElement('small'), bar = document.createElement('progress'), name = document.createElement('span');
   name.textContent = 'Toolhead moves'; seg.className = 'seg'; bar.max = 100; bar.hidden = true;
@@ -130,6 +139,7 @@ for (const box of document.querySelectorAll('.moves')) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.level = v;
     b.onclick = () => {
       if (!me) return;
+      if (!v) want(false);
       if (!v || moves.st === 3 || (moves.st === 2 && moves.level)) { send(code('d'), v, 0); return; }
       asking = v; $('ask').hidden = false; askTimer();
     };
@@ -143,6 +153,8 @@ function askTimer() {
   $('ask-yes').textContent = left > 0 ? `Confirm: move (${left})` : 'Confirm: move';
   if (left > 0 && !$('ask').hidden) setTimeout(askTimer, 250);
 }
+$('lost-on').onclick = () => { asking = lastLevel; $('ask').hidden = false; askTimer(); };
+$('lost-no').onclick = () => { want(false); layout(); };
 $('ask-no').onclick = () => { asking = 0; $('ask').hidden = true; };
 $('ask-yes').onclick = () => { if (me && asking) send(code('d'), asking, 1); asking = 0; $('ask').hidden = true; };
 function showMoves() {
@@ -171,6 +183,8 @@ function layout() {
   const b = document.body, menu = state & S.MENU || !(state & S.LEVEL);
   b.classList.toggle('touch', opt.touch); b.classList.toggle('pic', opt.pic); b.classList.toggle('ctl', !opt.pic); b.classList.toggle('menu', !!menu);
   $('pad').hidden = !opt.touch || menu; $('nav').hidden = !opt.touch || !menu;
+  const lost = me && moves.ctl && wanted && (moves.st === 1 || moves.st === 4) && $('welcome').hidden;
+  $('lost').hidden = !lost; if (lost) $('losttext').textContent = moves.why || 'The connection to the printer was gone for a while.';
   $('hint').textContent = !screenOn ? 'The printer screen is off' : menu ? 'The menu is on the printer screen' : 'Look at the printer screen';
   Head.show(opt.view && (!moves.ctl || moves.st === 3));
   const t = { screen: screenOk ? (screenOn ? 'On' : 'Off') : 'Not there', pic: opt.pic ? 'On' : 'Off', sound: opt.sound ? 'On' : 'Off', buzz: canBuzz ? (opt.buzz ? 'On' : 'Off') : 'Not possible',
@@ -242,6 +256,7 @@ function press(k) { const n = down.get(k) || 0; down.set(k, n + 1); if (!n) send
 function release(k) { const n = down.get(k) || 0; if (n < 1) return; down.set(k, n - 1); if (n === 1) send(code('k'), 0, k); }
 function tap(k) { press(k); setTimeout(() => release(k), 70); }
 function releaseAll() { down.clear(); held.clear(); stickKeys.clear(); padKeys.clear(); if (running) { running = false; $('t-run').setAttribute('aria-pressed', false); } send(code('r')); }
+setInterval(() => { if (me && (buttons || [...down.values()].some((v) => v > 0))) send(code('h')); }, 500);   // held still is still playing
 const held = new Map();                                  // physical key -> game key at the time it went down
 addEventListener('keydown', (e) => {
   if (!$('welcome').hidden) return;
@@ -277,12 +292,14 @@ setInterval(() => { if (mx) { mouse(Math.max(-2000, Math.min(2000, Math.round(mx
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== view && me && state & S.LEVEL && !(state & S.MENU) && document.hasFocus()) tap(K.ESC); });
 
 // ---- touch ----------------------------------------------------------------
+let stickState = -1;
 function onState() {
   const d = state & S.DEAD;
   $('t-use').textContent = d ? 'Again' : 'Open';
   $('n-ok').textContent = state & S.YESNO ? 'Yes' : 'OK'; $('n-back').textContent = state & S.YESNO ? 'No' : 'Back';
   if (state & S.MENU && document.pointerLockElement) document.exitPointerLock();
-  if (stickKeys.size) setStick([]);
+  const k = state & (S.MENU | S.LEVEL | S.YESNO | S.DEAD);
+  if (k !== stickState) { stickState = k; if (stickKeys.size) setStick([]); }     // only when the keys mean something else now
   layout();
 }
 // Each button follows its own finger, so moving and throwing work together.
@@ -338,7 +355,7 @@ function setStick(list) {
   $('pad').addEventListener('pointermove', (e) => { const x = last.get(e.pointerId); if (x === undefined) return; mx += (e.clientX - x) * 1.6; last.set(e.pointerId, e.clientX); });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('pad').addEventListener(t, (e) => last.delete(e.pointerId));
 }
-for (const t of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) document.addEventListener(t, (e) => { if (!e.target.closest || !e.target.closest('#set,#welcome,#ask,#bar')) e.preventDefault(); }, { passive: false });
+for (const t of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) document.addEventListener(t, (e) => { if (!e.target.closest || !e.target.closest('#set,#welcome,#ask,#lost,#bar')) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---- gamepad --------------------------------------------------------------
