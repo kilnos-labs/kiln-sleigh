@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 (beta)
+
+- The game now installs on Kiln OS v1.0.0 and later. Before, it asked for v1.3.
+- Toolhead moves need Kiln OS v1.3.0 or later. On an older version, and on the
+  test versions before v1.3.0, the page says so and the game works without them.
+
 ## 0.1.2 (beta)
 
 - After an update from Fluidd or Mainsail, Moonraker restarts too, so both

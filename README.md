@@ -71,8 +71,9 @@ You can switch both settings from step 1 off again.
 
 ## Install
 
-It needs an AD5X with Kiln OS v1.3 or later. In a root shell on the printer
-(SSH):
+It needs an AD5X with Kiln OS v1.0.0 or later. Toolhead moves need v1.3.0 or
+later; on an older version the game's page says so and the game works without
+them ("Tested on" below). In a root shell on the printer (SSH):
 
 ```
 cd /data/ad5x/plugins
@@ -155,6 +156,25 @@ of your last print, is not loaded again; Kiln's print start makes a new one.
   game crashes.
 - This is a first beta. I made it for fun, and it moves a real machine if you
   switch that on, so please read "Safety" before you do.
+
+## Tested on
+
+| Kiln OS | Game, screen, light, beeper | Toolhead moves |
+|---|---|---|
+| v1.3.1 test version | played on one AD5X | tried on the same AD5X, briefly |
+| v1.3.0 | tested without a printer | tested without a printer |
+| v1.0.0, v1.1.3, v1.2.2 | tested without a printer | not available |
+
+"Without a printer" means: I ran the released system files of that version on a
+computer, with its own touch screen program and Moonraker, and let the game
+start, stop, crash and make way for a print. What the plugin asks of Klipper I
+tried separately in that version's own Klipper. The real screen, touch panel and
+speaker were not part of that. If you play on one of these versions, please tell
+me how it went.
+
+Why no moves before v1.3.0: there, Klipper itself may wait up to half a second
+when a tune starts or stops. The head's next steps are only sent about a tenth
+of a second ahead, so that could stop Klipper with an error.
 
 ## Known issues
 

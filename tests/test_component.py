@@ -40,7 +40,8 @@ READY = {"webhooks": {"state": "ready"}, "print_stats": {"state": "standby"},
          "heater_bed": {"target": 0.}, "idle_timeout": {"state": "Idle"},
          "ad5x_resume": {"available": False, "file": ""},
          "ad5x_setup": {"state": "idle"}, "ad5x_soak": {"running": False},
-         "ifs": {"busy": False}, "ad5x_plugins": {"job": {"state": "idle"}}}
+         "ifs": {"busy": False}, "ad5x_plugins": {
+             "api_version": "1.28", "job": {"state": "idle"}}}
 
 # refusal(): each reason on its own
 check("an idle printer may start", sl.refusal(READY) is None)
@@ -61,6 +62,14 @@ for name, obj, vals in (
         ("Klipper down", "webhooks", {"state": "shutdown"})):
     check("refused: " + name, sl.refusal(dict(READY, **{obj: vals})))
 check("refused: no status at all", sl.refusal({}))
+
+for api, ok in (("1.9", False), ("1.12", False), ("1.19", False),
+                ("1.27", False), ("1.28", True), ("1.100", True),
+                ("2.0", True), ("", False), (None, False), ("x.y", False)):
+    check("moves with plugin API %s: %s" % (api, "yes" if ok else "no"),
+          sl.moves_possible({"api_version": api}) == ok)
+check("moves without the plugin manager's object: no",
+      not sl.moves_possible(None) and not sl.moves_possible({}))
 
 # the touch calibration: HelixScreen's two steps as one matrix
 inp = {"touch_range": {"min_x": 300, "max_x": 3700, "min_y": 3500,
@@ -578,6 +587,33 @@ async def main(R):
         await real_game(c, k)
         c._end("test")
         await over("real game", "test")
+
+    # Kiln OS before v1.3.0: the game runs, moves don't
+    k.st["ad5x_plugins"] = {"api_version": "1.19", "job": {"state": "idle"}}
+    told, send = [], c._send
+    c._send = lambda t: (told.append(t), send(t))
+    k.scripts.clear()
+    check("older Kiln OS: the game starts", await start())
+    check("older Kiln OS: the page is told at once why there are no moves",
+          "g S motion fail " + sl.MOVES_TEXT in told, told)
+    c.asked, c.clients = -9., 1
+    told.clear()
+    c._on_game("W motion 1")
+    await asyncio.sleep(.3)
+    check("older Kiln OS: asking sends nothing to Klipper",
+          told == ["g S motion fail " + sl.MOVES_TEXT] and c.moves == "off"
+          and not [s for s in k.scripts if "_SLEIGH_MOVE" in s], k.scripts)
+    check("the text fits a line", len(sl.MOVES_TEXT) <= 120)
+    c._send = send
+    c._on_game("B jingle_bells")
+    await wait(lambda: c.used_beep, 2)
+    k.scripts.clear()
+    k.set("print_stats", state="printing")
+    await over("older Kiln OS, a print starts", "print started")
+    check("older Kiln OS: nothing waits for the speaker at a print start",
+          "SOUND_STOP" not in k.scripts, k.scripts)
+    k.set("print_stats", state="standby")
+    k.st["ad5x_plugins"] = dict(READY["ad5x_plugins"])
 
     # Moonraker stops: close(), then the process is gone
     check("start again", await start())

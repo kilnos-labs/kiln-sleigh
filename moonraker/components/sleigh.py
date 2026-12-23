@@ -135,6 +135,21 @@ class Refused(Exception):
     pass
 
 
+# Moves from Kiln OS v1.3.0 (plugin.cfg, _SLEIGH_MOVES, says why)
+MOVES_API = (1, 28)
+MOVES_TEXT = ("Toolhead moves need Kiln OS v1.3.0 or newer. The game works "
+              "without them.")
+
+
+def moves_possible(plugins: Any) -> bool:
+    """From printer.ad5x_plugins"""
+    try:
+        major, minor = str(plugins["api_version"]).split(".")[:2]
+        return (int(major), int(minor)) >= MOVES_API
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 # Why the game asks for "off": its word, then the line for the player
 OFF_TEXT = {
     "player": "",
@@ -241,6 +256,7 @@ class Sleigh:
         self.moves_task: Optional[asyncio.Task] = None
         self.hold: Optional[asyncio.TimerHandle] = None
         self.off_text = ""
+        self.can_move = False
         self.address = ""
         self.beep = False
         self.light = False
@@ -367,6 +383,7 @@ class Sleigh:
             except Exception:
                 raise Refused("Klipper is not ready")
             why = refusal(st)
+            self.can_move = moves_possible(st.get("ad5x_plugins"))
         if why is None:
             mem = read_mem_available()
             if 0 <= mem < self.min_memory:
@@ -438,7 +455,7 @@ class Sleigh:
             self.state = state
         if state == "running":
             self._tell_options()
-            self._tell_moves()
+            self._tell_moves("" if self.can_move else MOVES_TEXT)
             self._tell_address(True)
             if self.beep:
                 self._copy_tunes()
@@ -458,7 +475,10 @@ class Sleigh:
         script = []
         if self.moves != "off" or self.used_light:
             script.append("_SLEIGH_END")
-        if self.used_beep:
+        # Before Kiln OS v1.3.0 this can hold Klipper up for half a second:
+        # not while a print homes. Kiln's own start sound ends the tune then.
+        if self.used_beep and (self.can_move or self.printer.get(
+                "print_stats", {}).get("state") not in BUSY_PRINT):
             script.append("SOUND_STOP")
         self._set_moves("off", "the game is over: %s" % (self.last_end,))
         if self.moves_task is not None:
@@ -705,6 +725,9 @@ class Sleigh:
             return
         if self.moves in ("on", "preparing"):
             self._tell_moves()
+            return
+        if not self.can_move:
+            self._tell_moves(MOVES_TEXT)
             return
         now = time.monotonic()
         wait, self.asked = now - self.asked < ASK_EVERY, now
